@@ -1,0 +1,71 @@
+erDiagram
+    direction LR
+    Test {
+        integer version "T01 Einzelwert, Pflicht"
+        string titel "optional; T02 Einzelwert, optional"
+        boolean aktiv "T03 boolean"
+        number faktor "optional; T04 number"
+        string notiz "Typ: string | null; T05 leer erlaubt"
+        string ziel "Typ: string | list[string]; T06 Mischtyp Einzelwert/Liste"
+    }
+    schlagworte {
+        string wert
+    }
+    codes {
+        integer wert
+    }
+    kopf {
+        string autor
+    }
+    details {
+        integer seiten
+    }
+    Test_positionen {
+        integer nummer
+        number menge "optional"
+    }
+    merkmale {
+        string name "T13 Element mit genau einem Attribut"
+    }
+    System {
+        string System PK "T15 frei wählbarer Schlüssel mit Objekt"
+        string beschreibung "optional"
+    }
+    Tabelle {
+        string Tabelle PK
+    }
+    Spalte {
+        string Spalte PK
+        string wert "Typ: string | null; T17 frei wählbarer Schlüssel mit Einzelwert"
+    }
+    Tabelle_positionen {
+        integer nummer
+    }
+    parameter {
+        string standard
+    }
+    Name {
+        integer Name PK
+        integer wert "T20 Schlüsseltyp integer"
+    }
+    baum {
+        string name
+    }
+    kinder {
+        string name
+    }
+    Test ||--o{ schlagworte : "schlagworte"
+    Test ||--|{ codes : "codes"
+    Test ||--|| kopf : "kopf"
+    kopf ||--o| details : "details"
+    Test ||--|{ Test_positionen : "positionen"
+    Test_positionen ||--o{ merkmale : "merkmale"
+    Test ||--o{ System : "systeme"
+    System ||--|{ Tabelle : "tabellen"
+    Tabelle ||--|{ Spalte : "spalten"
+    Tabelle ||--o{ Tabelle_positionen : "positionen"
+    Test ||--|| parameter : "parameter"
+    parameter ||--|{ Name : "parameter"
+    Test ||--o| baum : "baum"
+    baum ||--o{ kinder : "kinder"
+    kinder ||--o{ kinder : "rekursiv"

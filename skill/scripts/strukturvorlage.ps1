@@ -16,6 +16,12 @@
     -Template vorlage.yaml -Align
       Setzt alle Kommentare hinter Feldern auf eine gemeinsame Spalte.
 
+  ER-Diagramm (Mermaid) aus einer Vorlage:
+    -Template vorlage.yaml -Mermaid diagramm.md [-Root Name]
+      Regeln: er-diagramm-regeln.md im Skill-Ordner. Endet die Ausgabe auf .md,
+      steht das Diagramm in einem ```mermaid-Block, sonst als reines Mermaid.
+      Meldet Elemente der Vorlage, die keine Regel abbildet, und endet dann mit Exit-Code 2.
+
   Grenzen: keine Anker/Aliase, keine mehrzeiligen Plain-Scalars, keine komplexen Schluessel (? ...).
 #>
 param(
@@ -25,7 +31,9 @@ param(
   [string]$Draft,
   [switch]$Align,
   [int]$MaxRefs = 5,
-  [int]$MaxCol = 80
+  [int]$MaxCol = 80,
+  [string]$Mermaid,
+  [string]$Root
 )
 $ErrorActionPreference = 'Stop'
 try { [Console]::OutputEncoding = [System.Text.Encoding]::UTF8 } catch {}
@@ -100,6 +108,7 @@ function Parse-Yaml([string]$file, $freeSet, [bool]$isTpl) {
       Path = $path; ParentPath = $parent.Path; Id = "${name}#$($script:seq)"; ParentId = $parent.Id
       Type = 'pending'; Raw = $raw; File = $name; Line = $line; Key = $seg; Ind = $ind; Kind = $kind
       ChildKind = $null; Elem = (New-Object System.Collections.ArrayList); Owner = $parent; HasChildren = $false
+      Orig = $seg; Comment = ''
     }
     $parent.HasChildren = $true
     if ($kind -eq 'item') { $parent.ChildKind = 'list' } else { $parent.ChildKind = 'map' }
@@ -149,6 +158,7 @@ function Parse-Yaml([string]$file, $freeSet, [bool]$isTpl) {
   $root = [pscustomobject]@{
     Path = ''; ParentPath = $null; Id = "${name}#0"; ParentId = $null; Type = 'pending'; Raw = ''; File = $name; Line = 0
     Key = ''; Ind = -1; Kind = 'root'; ChildKind = $null; Elem = (New-Object System.Collections.ArrayList); Owner = $null; HasChildren = $false
+    Orig = ''; Comment = ''
   }
   [void]$nodes.Add($root)
   $stack = New-Object System.Collections.ArrayList
@@ -163,6 +173,7 @@ function Parse-Yaml([string]$file, $freeSet, [bool]$isTpl) {
       if ($rawLine.Trim() -eq '' -or $ind0 -gt $script:blockInd) { continue } else { $script:blockInd = $null }
     }
     $s = Strip-Comment $rawLine
+    $cmt = $rawLine.Substring($s.Length).Trim() -replace '^#\s*', ''
     if ($s.Trim() -eq '') { continue }
     $ind = $s.Length - $s.TrimStart().Length
     $s = $s.Trim()
@@ -187,6 +198,7 @@ function Parse-Yaml([string]$file, $freeSet, [bool]$isTpl) {
       while ($stack[$stack.Count - 1].Ind -ge $ind) { Pop }
       $parent = $stack[$stack.Count - 1]
       $n = New-Node $parent (Seg $parent $k) 'key' $lineNo $v $ind
+      $n.Orig = $k; $n.Comment = $cmt
       [void]$stack.Add($n)
       Set-Value $n $v $lineNo
     }
@@ -239,6 +251,170 @@ function Test-Type([string]$t, [string[]]$allowed) {
     }
   }
   return $false
+}
+
+# ---------------------------------------------------------------- ER-Diagramm (Regeln: er-diagramm-regeln.md im Skill-Ordner)
+function Ascii([string]$s) {
+  # Umlaute als Zeichencodes, weil PowerShell 5.1 Skripte ohne BOM als ANSI liest
+  $map = @{ [char]0xE4 = 'ae'; [char]0xF6 = 'oe'; [char]0xFC = 'ue'; [char]0xC4 = 'Ae'; [char]0xD6 = 'Oe'; [char]0xDC = 'Ue'; [char]0xDF = 'ss' }
+  $sb = New-Object System.Text.StringBuilder
+  foreach ($ch in $s.ToCharArray()) { if ($map.ContainsKey($ch)) { [void]$sb.Append($map[$ch]) } else { [void]$sb.Append($ch) } }
+  $s = ($sb.ToString() -replace '[^A-Za-z0-9_]', '_' -replace '_{2,}', '_').Trim('_')
+  if ($s -eq '') { $s = 'X' }
+  if ($s -match '^\d') { $s = "_$s" }
+  return $s
+}
+function Kids($n) { if ($script:kids.ContainsKey($n.Id)) { $script:kids[$n.Id] } }
+function TInfo($n) {
+  $raw = [string]$n.Raw
+  $opt = $raw -match ',\s*optional\s*$'
+  $text = ($raw -replace ',\s*optional\s*$', '').Trim()
+  if ($text -eq '') { if ($n.ChildKind -eq 'list') { $text = 'list[object]' } elseif ($n.ChildKind -eq 'map') { $text = 'object' } }
+  return [pscustomobject]@{ Opt = [bool]$opt; Text = $text; Types = @(Split-Types $text) }
+}
+function New-Ent([string]$base, $parent) {
+  $e = [pscustomobject]@{ Base = (Ascii $base); Name = ''; Parent = $parent; Attrs = (New-Object System.Collections.ArrayList) }
+  [void]$script:erEnt.Add($e)
+  return $e
+}
+function Add-Attr($e, [string]$type, [string]$name, [string]$key, [string]$comment) {
+  [void]$e.Attrs.Add([pscustomobject]@{ Type = (Ascii $type); Name = (Ascii $name); Key = $key; Comment = ($comment -replace '"', "'") })
+}
+function Add-Rel($from, $to, [string]$card, [string]$label) {
+  [void]$script:erRel.Add([pscustomobject]@{ From = $from; To = $to; Card = $card; Label = ($label -replace '"', "'") })
+}
+function Mark($n) { [void]$script:covered.Add($n.Id) }
+function Unhandled($n, [string]$why) { [void]$script:unhandled.Add("Z. $($n.Line) $($n.Path): $why") }
+
+# R7/R9: Eintrag mit frei waehlbarem Schluessel
+function Free-Entry($f, $parentEnt, [string]$label, [bool]$opt) {
+  Mark $f
+  $role = $f.Orig; $ktype = 'string'
+  if ($f.Orig -match '^<\s*([^:>]+?)\s*(?::\s*([^>]+?))?\s*>$') { $role = $matches[1]; if ($matches[2]) { $ktype = $matches[2] } }
+  $e = New-Ent $role $parentEnt
+  Add-Rel $parentEnt $e ($(if ($opt) { 'o{' } else { '|{' })) $label
+  if ($f.Comment -match 'rekursiv') { Add-Rel $e $e 'o{' 'rekursiv' }
+  $ti = TInfo $f
+  $isObj = ($ti.Types.Count -eq 1 -and $ti.Types[0] -eq 'object')
+  Add-Attr $e $ktype $role 'PK' ($(if ($isObj) { $f.Comment } else { '' }))
+  if ($isObj) { Process-Members $f $e }
+  else { Add-Member $f $e 'wert' $ti $f.Comment }
+}
+
+# R3-R6, R8, R10: ein Feld einer Entitaet
+function Add-Member($c, $e, [string]$name, $ti, [string]$comment) {
+  $types = $ti.Types
+  if ($types.Count -eq 0) { Unhandled $c 'kein Typ und keine Unterfelder'; return }
+  if ($types.Count -eq 1 -and $types[0] -eq 'object') {
+    $ks = @(Kids $c)
+    if ($ks.Count -eq 0) { Unhandled $c 'object ohne Felder'; return }
+    $free = @($ks | Where-Object { $_.Key -eq '<*>' })
+    if ($free.Count -eq $ks.Count) { foreach ($f in $free) { Free-Entry $f $e $name $ti.Opt }; return }
+    $child = New-Ent $name $e
+    Add-Rel $e $child ($(if ($ti.Opt) { 'o|' } else { '||' })) $name
+    if ($comment -match 'rekursiv') { Add-Rel $child $child 'o|' 'rekursiv' }
+    Process-Members $c $child
+    return
+  }
+  if ($types.Count -eq 1 -and $types[0].StartsWith('list[')) {
+    $inner = $types[0].Substring(5, $types[0].Length - 6)
+    if ($inner -eq 'object') {
+      $items = @(Kids $c | Where-Object { $_.Kind -eq 'item' })
+      if ($items.Count -eq 0) { Unhandled $c 'list[object] ohne Musterelement'; return }
+    }
+    elseif ($inner -notmatch '^(string|boolean|integer|number)$') { Unhandled $c "Listentyp $($types[0]) ist nicht vorgesehen"; return }
+    $child = New-Ent $name $e
+    Add-Rel $e $child ($(if ($ti.Opt) { 'o{' } else { '|{' })) $name
+    if ($comment -match 'rekursiv') { Add-Rel $child $child 'o{' 'rekursiv' }
+    if ($inner -eq 'object') { foreach ($it in $items) { Mark $it; Process-Members $it $child } }
+    else { Add-Attr $child $inner 'wert' '' '' }
+    return
+  }
+  if (@($types | Where-Object { $_ -eq 'object' -or $_ -eq 'list[object]' }).Count -gt 0) { Unhandled $c "Mischtyp '$($ti.Text)' mit Objekt ist nicht abbildbar"; return }
+  $unknown = @($types | Where-Object { $_ -notmatch '^(string|boolean|integer|number|null)$' -and -not $_.StartsWith('list[') })
+  if ($unknown.Count -gt 0) { Unhandled $c "unbekannter Typ '$($unknown -join ', ')'"; return }
+  $scal = @($types | Where-Object { $_ -match '^(string|boolean|integer|number)$' })
+  $mt = if ($scal.Count -gt 0) { $scal[0] } else { 'string' }
+  $parts = @()
+  if ($ti.Opt) { $parts += 'optional' }
+  if ($types.Count -gt 1 -or $types[0] -ne $mt) { $parts += "Typ: $($ti.Text)" }
+  if ($comment) { $parts += $comment }
+  Add-Attr $e $mt $name '' ($parts -join '; ')
+}
+
+function Process-Members($node, $e) {
+  foreach ($c in @(Kids $node)) {
+    if ($c.Kind -eq 'item') { continue }
+    Mark $c
+    if ($c.Key -eq '<*>') {
+      $label = if ($node.Orig) { $node.Orig } else { 'eintraege' }
+      Free-Entry $c $e $label $false
+      continue
+    }
+    Add-Member $c $e $c.Orig (TInfo $c) $c.Comment
+  }
+}
+
+# R11: eindeutige Namen
+function Er-Names {
+  foreach ($e in $script:erEnt) { $e.Name = $e.Base }
+  for ($round = 0; $round -lt 8; $round++) {
+    $dups = @($script:erEnt | Group-Object Name | Where-Object { $_.Count -gt 1 })
+    if ($dups.Count -eq 0) { return }
+    foreach ($g in $dups) { foreach ($e in $g.Group) { if ($e.Parent) { $e.Name = "$($e.Parent.Name)_$($e.Base)" } } }
+    foreach ($g in $dups) { $same = @($g.Group | Group-Object Name | Where-Object { $_.Count -gt 1 }); foreach ($s in $same) { $i = 1; foreach ($e in $s.Group) { $e.Name = "$($e.Name)_$i"; $i++ } } }
+  }
+}
+
+function Er-Render {
+  $L = New-Object System.Collections.ArrayList
+  [void]$L.Add('erDiagram')
+  [void]$L.Add('    direction LR')
+  foreach ($e in $script:erEnt) {
+    if ($e.Attrs.Count -eq 0) { continue }
+    [void]$L.Add("    $($e.Name) {")
+    foreach ($a in $e.Attrs) {
+      $line = "        $($a.Type) $($a.Name)"
+      if ($a.Key) { $line += " $($a.Key)" }
+      if ($a.Comment) { $line += " `"$($a.Comment)`"" }
+      [void]$L.Add($line)
+    }
+    [void]$L.Add('    }')
+  }
+  foreach ($r in $script:erRel) { [void]$L.Add("    $($r.From.Name) ||--$($r.Card) $($r.To.Name) : `"$($r.Label)`"") }
+  return $L
+}
+
+if ($Mermaid) {
+  if (-not $Template) { throw '-Mermaid braucht -Template' }
+  $tn = Parse-Yaml $Template $null $true
+  $script:kids = @{}
+  foreach ($n in $tn) {
+    if ($n.ParentId) {
+      if (-not $script:kids.ContainsKey($n.ParentId)) { $script:kids[$n.ParentId] = New-Object System.Collections.ArrayList }
+      [void]$script:kids[$n.ParentId].Add($n)
+    }
+  }
+  $script:erEnt = New-Object System.Collections.ArrayList
+  $script:erRel = New-Object System.Collections.ArrayList
+  $script:covered = New-Object 'System.Collections.Generic.HashSet[string]'
+  $script:unhandled = New-Object System.Collections.ArrayList
+  if (-not $Root) { $Root = [IO.Path]::GetFileNameWithoutExtension($Template) -replace '-strukturvorlage$', '' }
+  $rootEnt = New-Ent $Root $null
+  Process-Members $tn[0] $rootEnt
+  Er-Names
+  $lines = @(Er-Render)
+  if ($Mermaid -match '\.md$') { $lines = @('```mermaid') + $lines + @('```') }
+  [IO.File]::WriteAllLines($Mermaid, [string[]]$lines, $utf8)
+  $all = @($tn | Where-Object { $_.Kind -ne 'root' })
+  $miss = @($all | Where-Object { -not $script:covered.Contains($_.Id) })
+  "ER-Diagramm geschrieben: $Mermaid"
+  "  Entitaeten: $($script:erEnt.Count), Beziehungen: $($script:erRel.Count)"
+  "  Abdeckung: $($all.Count - $miss.Count) von $($all.Count) Elementen der Vorlage"
+  foreach ($m in $miss) { "  NICHT ABGEDECKT Z. $($m.Line) $($m.Path)" }
+  foreach ($u in $script:unhandled) { "  NICHT ABBILDBAR $u" }
+  if ($miss.Count -gt 0 -or $script:unhandled.Count -gt 0) { exit 2 }
+  exit 0
 }
 
 # ---------------------------------------------------------------- Ausrichten

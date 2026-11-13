@@ -1,17 +1,75 @@
 ---
 name: strukturvorlage
-description: Erstellt aus einer oder mehreren YAML-Dateien eine Strukturvorlage (YAML-ähnliche Notation mit Datentypen statt Werten) oder prüft YAML-Dateien gegen eine bestehende Strukturvorlage und erweitert die Vorlage bei Lücken. Verwenden, wenn der Nutzer eine Strukturvorlage, Typvorlage oder Strukturdokumentation für YAML möchte oder YAML gegen eine Vorlage testen will.
-argument-hint: "<datei.yaml> [weitere.yaml] | <vorlage.yaml> <datei.yaml> [weitere.yaml]"
+description: Arbeitet mit einem Vorhabenordner (eingang/, vorlage/, ergebnisse/). Erstellt aus YAML-Dateien eine Strukturvorlage (YAML-ähnliche Notation mit Datentypen statt Werten), prüft YAML-Dateien gegen die Vorlage und erweitert sie bei Lücken, und erzeugt daraus einen Prüfbericht und ein Mermaid-ER-Diagramm. Verwenden, wenn der Nutzer eine Strukturvorlage, Typvorlage oder Strukturdokumentation für YAML möchte, YAML gegen eine Vorlage testen will oder ein ER-Diagramm einer YAML-Struktur möchte.
+argument-hint: "<voller Pfad zum Vorhabenordner>"
 ---
 
 # Strukturvorlagen für YAML-Dateien
 
-Zwei Betriebsarten, abhängig von den übergebenen Dateien:
+## Übergabe: der Vorhabenordner
 
-- **Erstellen**: nur YAML-Datei(en) → neue Strukturvorlage.
-- **Prüfen und erweitern**: Strukturvorlage + YAML-Datei(en) → Prüfbericht, Vorlage bei Lücken erweitern.
+Der Nutzer übergibt den **vollen Pfad eines Vorhabenordners**, z. B. `/strukturvorlage D:\projekte\lebensmittel\gemuese-mapping`. Der Ordner kann überall liegen, wo er thematisch hingehört. Innen ist er immer gleich aufgebaut:
 
-Eine Datei ist eine Strukturvorlage, wenn sie Schlüssel der Form `<Rolle: string>` oder Typwerte wie `string, optional`, `list[object]` enthält. Fehlen Dateien oder ist die Zuordnung unklar, nachfragen.
+```
+<vorhaben>\
+├── eingang\       Input: eine oder mehrere YAML-Dateien (*.yaml, *.yml). Wird nie verändert.
+├── vorlage\       <vorhaben>-strukturvorlage.yaml – die gepflegte Vorlage, wächst mit
+└── ergebnisse\    wird bei jedem Lauf neu geschrieben
+    ├── <vorhaben>-er.md     Mermaid-ER-Diagramm
+    └── pruefbericht.md      Bericht des letzten Laufs
+```
+
+`<vorhaben>` ist der Name des Ordners.
+
+Ablauf bei jedem Aufruf:
+
+1. **Ordner prüfen.**
+   - Pfad fehlt oder ist relativ: nach dem vollen Pfad fragen.
+   - Ordner gibt es nicht: fragen, ob er angelegt werden soll.
+   - Unterordner fehlen: anlegen.
+   - `eingang\` ist leer: den Nutzer bitten, die YAML-Dateien dort abzulegen, und hier aufhören.
+   - Liegen YAML-Dateien direkt im Vorhabenordner statt in `eingang\`: fragen, ob sie nach `eingang\` verschoben werden sollen.
+2. **Vorlage bestimmen.**
+   - Genau eine `*.yaml` in `vorlage\`: Das ist die Vorlage.
+   - Mehrere: nachfragen.
+   - Keine: Die Vorlage wird erstellt.
+3. **Erstellen oder prüfen.**
+   - Ohne Vorlage: **Ablauf Erstellen** mit allen Dateien aus `eingang\`. Speichern als `vorlage\<vorhaben>-strukturvorlage.yaml`.
+   - Mit Vorlage: **Ablauf Prüfen und erweitern** mit allen Dateien aus `eingang\`.
+4. **ER-Diagramm erzeugen**, immer: **Ablauf ER-Diagramm**, Ausgabe `ergebnisse\<vorhaben>-er.md`.
+5. **Prüfbericht schreiben**, immer: `ergebnisse\pruefbericht.md` (Aufbau siehe unten), ältere Fassung überschreiben.
+6. **Ergebnis melden:**
+   - Links auf Vorlage, ER-Diagramm und Prüfbericht.
+   - Kurzfassung: neu erstellt oder geprüft, Zahl der Vorlagenänderungen, Zahl der Dateifehler, Abdeckung des Diagramms.
+
+Werden statt eines Ordners einzelne Dateien übergeben, die Abläufe unten direkt anwenden. Ergebnisse dann neben die erste Datei legen und den Nutzer auf den Vorhabenordner hinweisen.
+
+### Aufbau von `pruefbericht.md`
+
+```
+# Prüfbericht <vorhaben>
+
+Stand: <JJJJ-MM-TT HH:MM> · Lauf: Vorlage erstellt | Vorlage geprüft
+Eingang: <Dateien mit Zeilenzahl>
+Vorlage: vorlage/<datei>
+Ergebnis: <passt zur Vorlage | n Dateifehler offen>
+
+## Änderungen an der Vorlage
+| Feld | Änderung | Grund |                       (oder: keine)
+
+## Fehler in den Eingangsdateien
+| Datei:Zeile | Befund | Einordnung |              (oder: keine)
+
+## Hinweise
+- Vorlagenfelder ohne Vorkommen (D), Auffälligkeiten, Annahmen
+
+## ER-Diagramm
+<n> Entitäten, <m> Beziehungen, Abdeckung <x> von <y>; nicht abbildbar: <Liste oder keine>
+```
+
+Dateien nennen die Pfade relativ zum Vorhabenordner.
+
+Hinweis zur Notation: Eine Datei ist eine Strukturvorlage, wenn sie Schlüssel der Form `<Rolle: string>` oder Typwerte wie `string, optional`, `list[object]` enthält. Gehört eine solche Datei in `eingang\`, nachfragen.
 
 Hilfsskript (PowerShell 5.1, kein Python nötig):
 `C:\Users\der-m\.claude\skills\strukturvorlage\scripts\strukturvorlage.ps1`
@@ -108,12 +166,13 @@ SourceTables: object
    - Kommentare nach Regel 6 ergänzen.
    - Pflicht/optional fachlich prüfen: Der Entwurf leitet es nur aus dem Vorkommen ab, und bei nur einer Beispieldatei gilt „im Zweifel optional“ (z. B. für Abschnitte auf oberster Ebene).
    - Nur dokumentierte Felder ergänzen (Regel 1).
-5. Speichern als `<name>-strukturvorlage.yaml` neben der YAML-Datei, außer der Nutzer nennt einen anderen Ort. Dann ausrichten: `-Template "<vorlage>" -Align`.
+5. Speichern als `vorlage\<vorhaben>-strukturvorlage.yaml`. Dann ausrichten: `-Template "<vorlage>" -Align`.
 6. Gegenprüfen: `-Template "<vorlage>" -Data "<a.yaml>"`. A bis C müssen leer sein.
-7. Ergebnis melden:
-   - Vorlage als Codeblock und Link.
+7. Für den Prüfbericht festhalten:
    - Bewusste Abweichungen und Annahmen.
    - Auffälligkeiten in der Datei mit `datei:zeile` (z. B. Tippfehler, unplausible Zuordnungen, Verweise auf nicht übertragene Spalten).
+
+   Die Vorlage zusätzlich als Codeblock zeigen.
 
 ## Ablauf: Prüfen und erweitern
 
@@ -134,11 +193,24 @@ SourceTables: object
    Bleibt die Einordnung unklar, den Nutzer fragen (AskUserQuestion) und dabei die konkreten Stellen nennen. Nicht raten.
 3. Vorlage bearbeiten (Edit), ausrichten (`-Align`), erneut prüfen, bis A bis C nur noch gemeldete Dateifehler enthalten.
 4. Bestehende Vorlagenfelder nie löschen, auch wenn D sie meldet. Nur nennen.
-5. Ergebnis melden:
-   - Liste der Vorlagenänderungen (Feld, Änderung, Grund).
-   - Gemeldete Dateifehler mit `datei:zeile`.
+5. Für den Prüfbericht festhalten:
+   - Vorlagenänderungen (Feld, Änderung, Grund).
+   - Dateifehler mit `datei:zeile`.
    - Hinweise aus D.
-   - Am Ende, ob die Dateien jetzt zur Vorlage passen.
+   - Ob die Dateien jetzt zur Vorlage passen.
+
+## Ablauf: ER-Diagramm
+
+Die Regeln stehen in `C:\Users\der-m\.claude\skills\strukturvorlage\er-diagramm-regeln.md`. Vor dem ersten Diagramm einer Sitzung lesen.
+
+1. Erzeugen: `-Template "<vorlage>" -Mermaid "ergebnisse\<vorhaben>-er.md" -Root <Name>`.
+   - `-Root` ist der fachliche Name des Dokuments (z. B. `Connector_Mapping`). Steht er nicht fest, den Vorhabennamen nehmen.
+   - Den gewählten Namen im Prüfbericht nennen, damit er bei späteren Läufen gleich bleibt.
+   - Bei `.md` steht das Diagramm in einem ```` ```mermaid ````-Block, sonst als reines Mermaid.
+2. Ausgabe prüfen:
+   - Die Abdeckung muss „N von N“ sein.
+   - Meldungen `NICHT ABBILDBAR` (Exit-Code 2) dem Nutzer nennen. Entweder die Vorlage anpassen (z. B. Mischtyp auflösen) oder die Lücke in den Regeln ansprechen. Die Regeln nicht still umgehen.
+3. Für den Prüfbericht festhalten: Anzahl der Entitäten und Beziehungen, Abdeckung und Meldungen. Ergänzende Regeln, die gegriffen haben, kurz nennen, z. B. umbenannte Entitäten nach E8.
 
 ## Grenzen des Skripts
 

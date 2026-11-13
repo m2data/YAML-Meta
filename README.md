@@ -1,25 +1,39 @@
 # Strukturvorlage – Skill für Claude Code
 
-Der Skill `/strukturvorlage` erstellt zu YAML-Dateien eine **Strukturvorlage**. Das ist die gewohnte YAML-Struktur, aber mit Datentypen statt konkreter Werte, gedacht für fachliche Abstimmung und Dokumentation. Er prüft außerdem YAML-Dateien gegen eine bestehende Vorlage und erweitert die Vorlage bei Lücken.
+Der Skill `/strukturvorlage` erstellt zu YAML-Dateien eine **Strukturvorlage**. Das ist die gewohnte YAML-Struktur, aber mit Datentypen statt konkreter Werte, gedacht für fachliche Abstimmung und Dokumentation. Er prüft außerdem YAML-Dateien gegen eine bestehende Vorlage und erweitert die Vorlage bei Lücken. Aus einer Vorlage erzeugt er ein Mermaid-ER-Diagramm.
 
 ## Inhalt
 
 | Pfad | Zweck |
 |---|---|
-| `skill/SKILL.md` | Anleitung für Claude: Notation, Regeln zum Erstellen, Abläufe *Erstellen* und *Prüfen und erweitern* |
-| `skill/scripts/strukturvorlage.ps1` | Hilfsskript (PowerShell 5.1, ohne Python): Inventar, Entwurf, Prüfung, Ausrichtung der Kommentare |
+| `skill/SKILL.md` | Anleitung für Claude: Notation, Regeln zum Erstellen, Abläufe *Erstellen*, *Prüfen und erweitern*, *ER-Diagramm* |
+| `skill/er-diagramm-regeln.md` | Regeln für die Abbildung Vorlage → ER-Diagramm, mit Testmatrix |
+| `skill/scripts/strukturvorlage.ps1` | Hilfsskript (PowerShell 5.1, ohne Python): Inventar, Entwurf, Prüfung, Ausrichtung der Kommentare, ER-Diagramm |
+| `tests/run-tests.ps1` | Testlauf für die ER-Regeln: Vollständigkeit und Negativfälle |
+| `tests/er/` | Testvorlagen und erwartetes Diagramm |
+| `hooks/post-commit` | installiert den Skill nach jedem Commit |
 
 ## Verwendung in Claude Code
 
-```
-/strukturvorlage datei.yaml [weitere.yaml]
-```
-Erstellt `datei-strukturvorlage.yaml` neben der Datei.
+Übergeben wird der volle Pfad eines **Vorhabenordners**. Er kann überall liegen, wo er thematisch hingehört, und ist innen immer gleich aufgebaut:
 
 ```
-/strukturvorlage vorlage.yaml datei.yaml [weitere.yaml]
+<vorhaben>\
+├── eingang\       YAML-Dateien (Input, wird nie verändert)
+├── vorlage\       <vorhaben>-strukturvorlage.yaml (wird gepflegt und erweitert)
+└── ergebnisse\    <vorhaben>-er.md und pruefbericht.md (bei jedem Lauf neu)
 ```
-Prüft die Dateien gegen die Vorlage und ergänzt die Vorlage, wo etwas fehlt. Die YAML-Dateien selbst werden nicht verändert.
+
+```
+/strukturvorlage D:\projekte\lebensmittel\gemuese-mapping
+```
+
+- **Ohne Vorlage:** Der Skill erstellt sie aus allen Dateien in `eingang\`.
+- **Mit Vorlage:** Er prüft alle Dateien in `eingang\` dagegen und erweitert die Vorlage bei Lücken. Dateifehler meldet er nur.
+- **Danach immer:** Er schreibt das ER-Diagramm und den Prüfbericht neu.
+- Fehlende Unterordner legt er an.
+
+Die Regeln für das ER-Diagramm stehen in [skill/er-diagramm-regeln.md](skill/er-diagramm-regeln.md).
 
 ## Skript direkt aufrufen
 
@@ -34,6 +48,12 @@ powershell -NoProfile -ExecutionPolicy Bypass -File skill\scripts\strukturvorlag
 | `-Draft entwurf.yaml` | schreibt zusätzlich einen Vorlagen-Entwurf |
 | `-Template vorlage.yaml -Data a.yaml` | Prüfung: fehlende Felder (A), fehlende Pflichtfelder (B), falsche Typen (C), mit `datei:zeile` |
 | `-Template vorlage.yaml -Align` | setzt die Kommentare auf eine gemeinsame Spalte |
+| `-Template vorlage.yaml -Mermaid er.md [-Root Name]` | ER-Diagramm. Meldet nicht abbildbare Elemente und endet dann mit Exit-Code 2 |
+
+Tests:
+```
+powershell -NoProfile -ExecutionPolicy Bypass -File tests\run-tests.ps1
+```
 
 Grenzen: keine Anker/Aliase, keine mehrzeiligen Plain-Scalars, keine komplexen Schlüssel. Fachliche Querbezüge prüft das Skript nicht.
 

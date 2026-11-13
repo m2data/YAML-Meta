@@ -1,0 +1,41 @@
+# Strukturvorlage: Testfall mit jedem Konstrukt der Notation (beschreibende Notation, nicht einlesbar)
+
+version: integer                        # T01 Einzelwert, Pflicht
+titel: string, optional                 # T02 Einzelwert, optional
+aktiv: boolean                          # T03 boolean
+faktor: number, optional                # T04 number
+notiz: string | null                    # T05 leer erlaubt
+ziel: string | list[string]             # T06 Mischtyp Einzelwert/Liste
+schlagworte: list[string], optional     # T07 Liste einfacher Werte, optional
+codes: list[integer]                    # T08 Liste einfacher Werte, Pflicht
+
+kopf: object                            # T09 Unterobjekt, Pflicht
+  autor: string
+  details: object, optional             # T10 Unterobjekt, optional, verschachtelt
+    seiten: integer
+
+positionen: list[object]                # T11 Liste von Objekten, Pflicht
+  - nummer: integer
+    menge: number, optional
+    merkmale: list[object], optional    # T12 Liste in Listenelement, optional
+      - name: string                    # T13 Element mit genau einem Attribut
+
+systeme: object, optional               # T14 Abschnitt nur aus frei wählbaren Schlüsseln, optional
+  <System: string>:                     # T15 frei wählbarer Schlüssel mit Objekt
+    beschreibung: string, optional
+    tabellen: object                    # T16 Abschnitt nur aus frei wählbaren Schlüsseln, Pflicht
+      <Tabelle: string>:
+        spalten: object
+          <Spalte: string>: string | null  # T17 frei wählbarer Schlüssel mit Einzelwert
+        positionen: list[object], optional  # T18 Name kommt zweimal vor
+          - nummer: integer
+
+parameter: object                       # T19 Abschnitt mit festen und frei wählbaren Schlüsseln
+  standard: string
+  <Name: integer>: integer              # T20 Schlüsseltyp integer
+
+baum: object, optional
+  name: string
+  kinder: list[object], optional        # T21 rekursiv gleich aufgebaut
+    - name: string
+      # T22 reine Kommentarzeile ohne Feld

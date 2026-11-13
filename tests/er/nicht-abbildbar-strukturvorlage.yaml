@@ -1,0 +1,7 @@
+# Strukturvorlage: Negativtest, jedes Feld muss als nicht abbildbar gemeldet werden
+
+mix: string | object                    # N1 Mischtyp mit Objekt
+leer: object                            # N2 object ohne Felder
+matrix: list[list[string]]              # N3 Liste von Listen
+fehlt:                                  # N4 weder Typ noch Unterfelder
+dauer: date                             # N5 Typ außerhalb der Notation
