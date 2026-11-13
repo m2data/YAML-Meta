@@ -1,0 +1,22 @@
+#!/bin/sh
+# Kopiert den Skill im Stand des letzten Commits nach ~/.claude/skills/strukturvorlage.
+# Aktiv durch: git config core.hooksPath hooks
+set -e
+
+base="${USERPROFILE:-$HOME}"
+command -v cygpath >/dev/null 2>&1 && base=$(cygpath -u "$base")
+target="$base/.claude/skills/strukturvorlage"
+
+tmp=$(mktemp -d)
+trap 'rm -rf "$tmp"' EXIT
+git archive HEAD skill | tar -x -C "$tmp"
+
+if [ ! -f "$tmp/skill/SKILL.md" ]; then
+  echo "post-commit: skill/SKILL.md fehlt im Commit, nichts kopiert" >&2
+  exit 0
+fi
+
+mkdir -p "$target"
+find "$target" -mindepth 1 -delete
+cp -R "$tmp/skill/." "$target/"
+echo "post-commit: Skill ($(git rev-parse --short HEAD)) nach $target kopiert"

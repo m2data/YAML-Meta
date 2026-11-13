@@ -45,4 +45,12 @@ Claude Code lädt den Skill aus `%USERPROFILE%\.claude\skills\strukturvorlage\`.
 mklink /J "%USERPROFILE%\.claude\skills\strukturvorlage" "D:\strukturvorlage\skill"
 ```
 
+### Automatisch nach jedem Commit
+
+`hooks/post-commit` kopiert nach jedem erfolgreichen Commit den Inhalt von `skill/` im Stand dieses Commits nach `%USERPROFILE%\.claude\skills\strukturvorlage\`. Nicht committete Änderungen werden nicht übernommen. Der Hook ersetzt den Inhalt des Zielordners vollständig. Aktivieren (einmal je Klon):
+
+```
+git config core.hooksPath hooks
+```
+
 `SKILL.md` ruft das Skript mit festem Pfad unter `%USERPROFILE%\.claude\skills\strukturvorlage\scripts\` auf. Bei anderem Installationsort diesen Pfad anpassen.
