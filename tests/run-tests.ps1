@@ -27,6 +27,38 @@ try {
   $n = @($out -match 'NICHT ABBILDBAR').Count
   Pruefe 'ER-2a Exit-Code 2 bei nicht abbildbaren Elementen' ($code -eq 2) "Exit $code"
   Pruefe 'ER-2b alle 5 Negativfaelle gemeldet' ($n -eq 5) "$n gemeldet: $(($out -match 'NICHT') -join '; ')"
+
+  # BSP: anonymisiertes Beispiel in Originalgroesse (tests/beispiel/gemuese-mapping)
+  $bsp = Join-Path $here 'beispiel\gemuese-mapping'
+  $bspVorlage = Join-Path $bsp 'vorlage\gemuese-mapping-strukturvorlage.yaml'
+  $bspEingang = Join-Path $bsp 'eingang\gemuese-mapping.yaml'
+  $out = & powershell -NoProfile -ExecutionPolicy Bypass -File $skript -Template $bspVorlage -Data $bspEingang
+  Pruefe 'BSP-1 Beispiel passt zur Vorlage' ([bool]($out -match 'passen zur Vorlage')) (($out | Select-Object -Last 1))
+
+  $ist = Join-Path $tmp 'gemuese-mapping-er.md'
+  $out = & powershell -NoProfile -ExecutionPolicy Bypass -File $skript -Template $bspVorlage -Mermaid $ist -Root Gemuese_Mapping
+  $erw = [IO.File]::ReadAllText((Join-Path $bsp 'ergebnisse\gemuese-mapping-er.md')).Replace("`r`n", "`n")
+  $got = [IO.File]::ReadAllText($ist).Replace("`r`n", "`n")
+  Pruefe 'BSP-2 ER-Diagramm entspricht ergebnisse/gemuese-mapping-er.md' ($erw -eq $got -and [bool]($out -match '78 von 78')) "Unterschied: fc.exe `"$ist`" tests\beispiel\gemuese-mapping\ergebnisse\gemuese-mapping-er.md"
+
+  # BSP-3: eingebaute Fehler muessen gefunden werden (neues Feld, fehlendes Pflichtfeld, zwei falsche Typen)
+  $zeilen = [System.Collections.Generic.List[string]]([IO.File]::ReadAllLines($bspEingang))
+  $i = $zeilen.FindIndex([Predicate[string]] { param($z) $z -match '^    leer_bei: -1$' }); $zeilen[$i] = '    leer_bei: keiner'
+  $i = $zeilen.FindIndex([Predicate[string]] { param($z) $z -match '^    verarbeitet_in: ' }); $zeilen.Insert($i + 1, '    beschreibung: "Test # kein Kommentar"')
+  $i = $zeilen.FindIndex([Predicate[string]] { param($z) $z -match '^        verb: ' }); $zeilen.RemoveAt($i)
+  # erstes Vorkommen im Feld, nicht im Kommentarkopf
+  $i = $zeilen.FindIndex([Predicate[string]] { param($z) $z -match '^\s*- \{.*mehrfach: true' }); $zeilen[$i] = $zeilen[$i].Replace('mehrfach: true', 'mehrfach: ja')
+  $kaputt = Join-Path $tmp 'kaputt.yaml'
+  [IO.File]::WriteAllLines($kaputt, $zeilen.ToArray(), (New-Object System.Text.UTF8Encoding($false)))
+  $out = (& powershell -NoProfile -ExecutionPolicy Bypass -File $skript -Template $bspVorlage -Data $kaputt) -join "`n"
+  $erwartet = @(
+    "link_tabellen.<*>.beschreibung`n    Typ: string",
+    "knoten.<*>.kanten[].verb (Vorlage",
+    "lookup_tabellen.<*>.leer_bei`n    erwartet: integer | gefunden: string",
+    "lookups[].mehrfach`n    erwartet: boolean | gefunden: string",
+    '4 Befund(e)')
+  $fehlt = @($erwartet | Where-Object { -not $out.Contains($_) })
+  Pruefe 'BSP-3 eingebaute Fehler gefunden (A, B, 2x C)' ($fehlt.Count -eq 0) "nicht gefunden: $($fehlt -join ', ')"
 }
 finally {
   Remove-Item -Recurse -Force $tmp

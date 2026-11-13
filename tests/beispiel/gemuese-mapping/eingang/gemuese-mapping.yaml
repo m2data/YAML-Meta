@@ -1,0 +1,2345 @@
+# =============================================================================
+# konnektor-club-of-rome - Quelle -> schema.org Mapping
+# =============================================================================
+# Quelle: Code des Connectors (generiert mit graph-generator)
+# Lesart je Zeile:   QUELLSPALTE: Schema-Eigenschaft
+#   links  = Spalte der Quelltabelle (Namen wie in der Datenbank, Reihenfolge wie im Model)
+#   rechts = Attribut am Graph-Knoten
+#            schema:...      Schema-Eigenschaft aus der Ontologie
+#            /...          freies Attribut (vom Connector angelegt)
+#            [a, b]        eine Spalte wird in mehrere Attribute geschrieben
+#            ~             Spalte wird nicht uebertragen
+# Kommentarblock "Zusatzdaten": vom Connector erzeugt oder angereichert,
+#   nicht 1:1 aus der Quelltabelle (generierte IDs, feste Werte, Lookups, zusammengesetzte Werte).
+# ergaenzt_aus: der Connector liest zusaetzlich EINE Zeile einer anderen Tabelle und schreibt
+#   einzelne Spalten an diesen Knoten (die Tabelle ist nicht Quelle des Knotens, z. B. KAROTTE
+#   beim Ticket). connect_filter = welche Zeile verwendet wird.
+# lookups: Spalte enthaelt nur den Schluessel, der Wert kommt aus einer Lookup-Tabelle
+#   spalte / tabelle / ziel   Schluesselspalte, Lookup-Tabelle (siehe lookup_tabellen), Attribut am Knoten
+#   ueber                     Zwischenschritt(e), bevor in der Lookup-Tabelle gesucht wird
+#   mehrfach: true            liefert eine Liste (mehrere Zeilen je Schluessel)
+#   zusammengesetzt: true     Wert wird im Code mit anderen Werten kombiniert (nicht 1:1)
+# lookup_tabellen: jede Lookup-Tabelle einmal mit Schluessel- und Wertspalte
+#   leer_bei   Schluesselwert, der als "kein Wert" gilt (z. B. -1)
+# kopiert_von_knoten: wie lookups, aber die Tabelle ist Quelle eines eigenen Knotens (z. B. TOMATE).
+#   Der Wert ist eine Kopie eines Attributs dieses Knotens; die Beziehung selbst steht unter kanten.
+#   spalte                  Schluesselspalte in dieser Tabelle
+#   tabelle / schluessel / wert   Quelltabelle des anderen Knotens, deren Schluessel- und Wertspalte
+#   knoten / attribut       der andere Knoten und sein Attribut, das aus wert befuellt wird
+#   ziel                    Attribut an diesem Knoten, in das der Wert kopiert wird
+# Setzt der Adapter einen festen Wert, steht er als "# Adapter setzt fest: ..." an der Spalte.
+# Ein Schema-Knoten kann aus mehreren Quelltabellen entstehen -> mehrere Eintraege unter quell_tabellen.
+# kanten: je Kante, aus welcher Spalte / welchem Attribut sie gebildet wird
+#   von / verb / nach   Richtung der Kante im Graph
+#   fremdschluessel     Spalte (und Attribut am Knoten) mit der ID des anderen Knotens
+#   verweist_auf        Schluessel des anderen Knotens, auf den die Spalte zeigt
+#   bedingung           Kante wird nur gebildet, wenn die Bedingung gilt
+#   ueber               ID wird erst ueber diesen Lookup ermittelt
+# link_tabellen: Quelltabellen, die keinen eigenen Knoten erzeugen, sondern nur Kanten
+#   zwischen zwei Knoten ziehen (z. B. GURKE). Je Tabelle die Kanten, die sie zieht:
+#   verarbeitet_in            Funktion im Connector, die die Kanten anlegt
+#   aktiv: false              diese Funktion wird nirgends aufgerufen (Tabelle zieht derzeit keine Kante)
+#   von / verb / nach         Richtung der Kante im Graph
+#   von_schluessel / nach_schluessel   Spalte der Link-Tabelle mit der ID des Knotens
+#     verweist_auf            Tabelle, Schluessel und Attribut des Knotens, auf den die Spalte zeigt
+#   gueltigkeit von / bis     Kante besteht nur im Gueltigkeitszeitraum dieser Spalten
+#   bedingung                 Kante wird nur gebildet, wenn die Bedingung gilt
+# Hinweis: Freie Attribute (/...) stammen direkt aus den json-Tags im Connector.
+#   Fuer Schema-Standardfelder (aus graph-lib) wird der Name ueber die Ontologie zugeordnet
+#   (Feldname -> Attribut des Knotens), wenn pfad.schema konfiguriert ist.
+# =============================================================================
+
+connector: konnektor-club-of-rome
+lookup_tabellen:
+  PAPRIKA:
+    schluessel: PAPRIKA_ID
+    wert: ZUCCHINI
+    leer_bei: -1
+  AUBERGINE:
+    schluessel: AUBERGINE_ID
+    wert: ZUCCHINI
+    leer_bei: -1
+  BROKKOLI:
+    schluessel: BROKKOLI_ID
+    wert: BROKKOLI
+    leer_bei: -1
+  BLUMENKOHL:
+    schluessel: BLUMENKOHL_ID
+    wert: BLUMENKOHL
+    leer_bei: -1
+  SPINAT:
+    schluessel: SPINAT_ID
+    wert: SPINAT
+    leer_bei: -1
+  MANGOLD:
+    schluessel: MANGOLD_ID
+    wert: MANGOLD
+    leer_bei: -1
+  LAUCH:
+    schluessel: LAUCH_ID
+    wert: LAUCH
+    leer_bei: -1
+  ZWIEBEL:
+    schluessel: ZWIEBEL_ID
+    wert: ZWIEBEL
+    leer_bei: -1
+  KNOBLAUCH:
+    schluessel: KNOBLAUCH_ID
+    wert: KNOBLAUCH
+    leer_bei: -1
+  SELLERIE:
+    schluessel: SELLERIE_ID
+    wert: SELLERIE
+    leer_bei: -1
+  FENCHEL:
+    schluessel: FENCHEL_ID
+    wert: FENCHEL
+    leer_bei: -1
+  RETTICH:
+    schluessel: RETTICH_ID
+    wert: RETTICH
+    leer_bei: -1
+  RADIESCHEN:
+    schluessel: RADIESCHEN_ID
+    wert: RADIESCHEN
+    leer_bei: -1
+  ROTE_BETE:
+    schluessel: ZWIEBEL_ID
+    wert: ~   # mehrere Spalten, siehe Mapper
+  PASTINAKE:
+    schluessel: PASTINAKE_ID
+    wert: ZUCCHINI
+    leer_bei: -1
+
+knoten:
+
+  # ---------------------------------------------------------------------------
+  schema:Project:
+    quell_tabellen:
+
+      KUERBIS:
+        primaerschluessel: KUERBIS_ID
+        spalten:
+          KUERBIS_ID: schema:identifier
+          KUERBIS: schema:name
+          KARTOFFEL: schema:description
+          SUESSKARTOFFEL: /erbse
+          BOHNE: /linse
+          KICHERERBSE_ID: /mais
+          ARTISCHOCKE: schema:email
+          SPARGEL: /rosenkohl
+          GRUENKOHL: /wirsing
+          ROTKOHL: /weisskohl
+          CHINAKOHL: /kohlrabi
+          RUCOLA: /feldsalat
+          ENDIVIE: schema:validFrom
+          CHICOREE: schema:validThrough
+          RADICCHIO: /okra
+          INGWER: /meerrettich
+          SCHWARZWURZEL: /topinambur
+          SCHALOTTE: /kresse
+          PETERSILIE_ID: /dill
+          SCHNITTLAUCH: /basilikum
+          OREGANO: /thymian
+          ROSMARIN: /salbei
+          MINZE: /koriander
+          APFEL_ID: ~   # technisch: Graph schema/_id, wird vom Connector zurueckgeschrieben
+          BIRNE: schema:dateCreated
+          PFLAUME: schema:dateModified
+          KIRSCHE: /aprikose
+          PFIRSICH: /quitte
+          ERDBEERE: /himbeere
+          BROMBEERE: /heidelbeere
+        kopiert_von_knoten:
+          - { spalte: BROMBEERE, tabelle: JOHANNISBEERE, schluessel: JOHANNISBEERE_ID, wert: JOHANNISBEERE, knoten: schema:Organization, attribut: schema:alternateName, ziel: /stachelbeere }
+        # --- Zusatzdaten Connector (nicht quellrelevant) ---
+        #   /traube                            <- Connector (CDC-Version)
+        #   schema:_xid                              <- generiert aus Tabellenname + KUERBIS_ID
+    # Zusatzdaten Connector am Knoten (Adapter/Konstruktor): /zitrone, /orange, /mandarine
+
+    kanten:
+      - von: schema:Person
+        verb: schema:leader
+        nach: schema:Project
+        fremdschluessel:
+          tabelle: KUERBIS
+          spalte: KICHERERBSE_ID
+          attribut: /mais
+        verweist_auf:
+          tabelle: TOMATE
+          spalte: TOMATE_ID
+          attribut: schema:sku
+      - von: schema:Organization
+        verb: schema:leader
+        nach: schema:Project
+        fremdschluessel:
+          tabelle: KUERBIS
+          spalte: PETERSILIE_ID
+          attribut: /dill
+        verweist_auf:
+          tabelle: GRAPEFRUIT
+          spalte: GRAPEFRUIT_ID
+          attribut: /banane
+
+  # ---------------------------------------------------------------------------
+  schema:FinancialProduct:
+    quell_tabellen:
+
+      ANANAS:
+        primaerschluessel: ANANAS_ID
+        spalten:
+          ANANAS_ID: schema:identifier
+          MANGO: /papaya
+          KIWI: /feige
+          TOMATE_ID: /dattel
+          MELONE_ID: ~
+          GRANATAPFEL: schema:description
+          HASELNUSS_ID: /walnuss
+          MANDEL: /cashew
+          PISTAZIE: schema:isAccessibleForFree
+          CHINAKOHL: /erdnuss
+          KASTANIE: ~
+          SESAM: ~
+          LEINSAMEN: ~
+          HAFER: ~
+          ENDIVIE: schema:validFrom
+          CHICOREE: schema:validThrough
+          GERSTE: ~
+          ROGGEN: ~
+          DINKEL: ~
+          WEIZEN: ~
+          REIS: ~
+          HIRSE: ~
+          QUINOA: ~
+          NUDEL: ~
+          SCHWARZWURZEL: /topinambur
+          BROT: /brezel
+          BROETCHEN: ~
+          KNOEDEL: ~
+          SPAETZLE: ~
+          STRUDEL_ID: ~
+          KUCHEN: ~
+          APFEL_ID: ~   # technisch: Graph schema/_id, wird vom Connector zurueckgeschrieben
+          BIRNE: [schema:dateCreated, /torte]
+          PFLAUME: [schema:dateModified, /keks]
+          KIRSCHE: [schema:creator, /aprikose]
+          PFIRSICH: [schema:editor, /quitte]
+          ERDBEERE: /himbeere
+          BROMBEERE: /heidelbeere
+        # --- Zusatzdaten Connector (nicht quellrelevant) ---
+        #   /traube                            <- Connector (CDC-Version)
+        #   schema:_xid                              <- generiert aus Tabellenname + ANANAS_ID
+    # Zusatzdaten Connector am Knoten (Adapter/Konstruktor): /orange
+
+  # ---------------------------------------------------------------------------
+  schema:PostalAddress:
+    quell_tabellen:
+
+      WAFFEL:
+        primaerschluessel: WAFFEL_ID
+        spalten:
+          WAFFEL_ID: /pfannkuchen
+          HONIG: schema:name
+          MARMELADE: /senf
+          ESSIG: schema:address
+          OLIVE: /kaper
+          SAUERKRAUT: schema:postOfficeBoxNumber
+          KAESE: /quark
+          JOGHURT: schema:addressLocality
+          BUTTER: /sahne
+          MILCH: /tofu
+          TEMPEH: /pilz
+          CHAMPIGNON: schema:addressCountry
+          PFIFFERLING: schema:addressRegion
+          ENDIVIE: /steinpilz
+          CHICOREE: /trueffel
+          SCHWARZWURZEL: /topinambur
+          SPAETZLE: /zimt
+          NELKE_ID: /muskat
+          KUCHEN: /vanille
+          APFEL_ID: ~   # technisch: Graph schema/_id, wird vom Connector zurueckgeschrieben
+          BIRNE: /torte
+          PFLAUME: /keks
+          KIRSCHE: /aprikose
+          PFIRSICH: /quitte
+          ERDBEERE: /himbeere
+          BROMBEERE: /heidelbeere
+        kopiert_von_knoten:
+          - { spalte: BROMBEERE, tabelle: JOHANNISBEERE, schluessel: JOHANNISBEERE_ID, wert: JOHANNISBEERE, knoten: schema:Organization, attribut: schema:alternateName, ziel: /stachelbeere }
+        # --- Zusatzdaten Connector (nicht quellrelevant) ---
+        #   /traube                            <- Connector (CDC-Version)
+        #   schema:_xid                              <- generiert aus Tabellenname + WAFFEL_ID
+    # Zusatzdaten Connector am Knoten (Adapter/Konstruktor): /orange, /mandarine
+
+  # ---------------------------------------------------------------------------
+  schema:Service:
+    quell_tabellen:
+
+      KAKAO:
+        primaerschluessel: KAKAO_ID
+        spalten:
+          KAKAO_ID: /kaffee
+          TEE: schema:name
+          KARTOFFEL: schema:description
+          CHINAKOHL: schema:text
+          BLUMENKOHL_ID: /safran
+          PFEFFER: schema:creativeWorkStatus
+          ENDIVIE: /salz
+          CHICOREE: /karotteRoh
+          TOMATE_ROH: schema:identifier
+          GURKE_ROH: /paprikaRoh
+          BROKKOLI_ID: /zucchiniRoh
+          AUBERGINE_ROH: schema:version
+          BROKKOLI_ROH: /blumenkohlRoh
+          SPINAT_ROH: /mangoldRoh
+          LAUCH_ROH: /zwiebelRoh
+          KnoblauchRoh: /sellerieRoh
+          FENCHEL_ROH: /rettichRoh
+          RADIESCHEN_ROH: /roteBeteRoh
+          PASTINAKE_ROH: /kuerbisRoh
+          KARTOFFEL_ROH: /suesskartoffelRoh
+          ERBSE_ROH: /bohneRoh
+          LINSE_ROH: /kichererbseRoh
+          MAIS_ROH: /artischockeRoh
+          SPARGEL_ROH: /rosenkohlRoh
+          APFEL_ID: ~   # technisch: Graph schema/_id, wird vom Connector zurueckgeschrieben
+          BIRNE: /torte
+          PFLAUME: /keks
+          KIRSCHE: /aprikose
+          PFIRSICH: /quitte
+          ERDBEERE: /himbeere
+          BROMBEERE: /heidelbeere
+        kopiert_von_knoten:
+          - { spalte: BROMBEERE, tabelle: JOHANNISBEERE, schluessel: JOHANNISBEERE_ID, wert: JOHANNISBEERE, knoten: schema:Organization, attribut: schema:alternateName, ziel: /stachelbeere }
+        lookups:
+          - { spalte: BLUMENKOHL_ID, tabelle: BLUMENKOHL, ziel: schema:additionalType }
+          - { spalte: BROKKOLI_ID, tabelle: BROKKOLI, ziel: /gruenkohlRoh }
+        # --- Zusatzdaten Connector (nicht quellrelevant) ---
+        #   /traube                            <- Connector (CDC-Version)
+        #   schema:_xid                              <- generiert aus Tabellenname + KAKAO_ID
+    # Zusatzdaten Connector am Knoten (Adapter/Konstruktor): /orange, /mandarine
+
+    kanten:
+      - von: schema:Organization
+        verb: schema:serviceOutput
+        nach: schema:Service
+        fremdschluessel:
+          tabelle: KAKAO
+          spalte: BROMBEERE
+          attribut: /heidelbeere
+        verweist_auf:
+          tabelle: JOHANNISBEERE
+          spalte: JOHANNISBEERE_ID
+          attribut: schema:sku
+
+  # ---------------------------------------------------------------------------
+  schema:Action:
+    quell_tabellen:
+
+      WIRSING_ROH:
+        primaerschluessel: WIRSING_ROH_ID
+        spalten:
+          WIRSING_ROH_ID: schema:identifier
+          ROTKOHL_ROH: /weisskohlRoh
+          CHINAKOHL_ROH: /kohlrabiRoh
+          KNOBLAUCH_ID: /rucolaRoh
+          FELDSALAT_ROH: schema:name
+          ENDIVIE_ROH: /chicoreeRoh
+          RADICCHIO_ROH: /okraRoh
+          INGWER_ROH: /meerrettichRoh
+          SCHWARZWURZEL_ROH: /topinamburRoh
+          PFEFFER: schema:actionStatus   # Adapter setzt fest: "New" (Quellwert wird ueberschrieben)
+          SCHALOTTE_ROH: schema:startTime
+          KRESSE_ROH: schema:endTime
+          PETERSILIE_ROH: ~
+          DILL_ROH: /schnittlauchRoh
+          BASILIKUM_ROH: /oreganoRoh
+          KUERBIS_ID: /thymianRoh
+          ROSMARIN_ROH_ID: /salbeiRoh
+          KARTOFFEL: schema:description
+          MINZE_ROH_ID: /korianderRoh
+          APFEL_ROH: ~
+          BIRNE_ROH: /pflaumeRoh
+          KIRSCHE_ROH: /aprikoseRoh
+          PFIRSICH_ROH: /quitteRoh
+          ERDBEERE_ROH: /himbeereRoh
+          BROMBEERE_ROH: /heidelbeereRoh
+          JOHANNISBEERE_ROH: /stachelbeereRoh
+          TRAUBE_ROH: /zitroneRoh
+          SUESSKARTOFFEL: /erbse
+          BOHNE: /linse
+          ORANGE_ROH: ~
+          APFEL_ID: ~   # technisch: Graph schema/_id, wird vom Connector zurueckgeschrieben
+          BIRNE: /torte
+          PFLAUME: schema:dateModified
+          KIRSCHE: /aprikose
+          PFIRSICH: /quitte
+          ERDBEERE: /himbeere
+          BROMBEERE: /heidelbeere
+        kopiert_von_knoten:
+          - { spalte: KUERBIS_ID, tabelle: KUERBIS, schluessel: KUERBIS_ID, wert: KUERBIS, knoten: schema:Project, attribut: schema:name, ziel: schema:department }
+          - { spalte: BROMBEERE, tabelle: JOHANNISBEERE, schluessel: JOHANNISBEERE_ID, wert: JOHANNISBEERE, knoten: schema:Organization, attribut: schema:alternateName, ziel: /stachelbeere }
+        lookups:
+          - { spalte: KNOBLAUCH_ID, tabelle: KNOBLAUCH, ziel: schema:additionalType }
+        # --- Zusatzdaten Connector (nicht quellrelevant) ---
+        #   /traube                            <- Connector (CDC-Version)
+        #   schema:_xid                              <- generiert aus Tabellenname + WIRSING_ROH_ID
+
+      MANDARINE_ROH:
+        primaerschluessel: GRAPEFRUIT_ROH_ID
+        spalten:
+          GRAPEFRUIT_ROH_ID: schema:identifier
+          BANANE_ROH: schema:scheduledTime
+          ANANAS_ROH: schema:expires
+          MANGO_ROH: /papayaRoh
+          KIWI_ROH: /feigeRoh
+          DATTEL_ROH_ID: /meloneRoh
+          GRANATAPFEL_ROH_ID: /haselnussRoh
+          WALNUSS_ROH_ID: /mandelRoh
+          CASHEW_ROH_ID: /pistazieRoh
+          ZUCCHINI: schema:name
+          KARTOFFEL: schema:description
+          PFEFFER: schema:actionStatus
+          ERDNUSS_ROH: schema:comment
+          PETERSILIE_ROH: ~
+          KASTANIE_ROH: schema:endTime
+          SESAM_ROH: schema:startTime
+          LEINSAMEN_ROH: /haferRoh
+          GERSTE_ROH: /roggenRoh
+          DINKEL_ROH: /weizenRoh
+          APFEL_ID: ~   # technisch: Graph schema/_id, wird vom Connector zurueckgeschrieben
+          BIRNE: schema:result
+          PFLAUME: schema:dateModified
+          KIRSCHE: /aprikose
+          PFIRSICH: /quitte
+          ERDBEERE: ~
+          BROMBEERE: ~
+        # --- Zusatzdaten Connector (nicht quellrelevant) ---
+        #   /traube                            <- Connector (CDC-Version)
+        #   schema:_xid                              <- generiert aus Tabellenname + GRAPEFRUIT_ROH_ID
+
+      REIS_ROH:
+        primaerschluessel: REIS_ROH_ID
+        spalten:
+          REIS_ROH_ID: schema:identifier
+          HIRSE_ROH_ID: /quinoaRoh
+          NUDEL_ROH: /brotRoh
+          BREZEL_ROH: /broetchenRoh
+          KNOEDEL_ROH: /spaetzleRoh
+          STRUDEL_ROH: /kuchenRoh
+          TORTE_ROH: /keksRoh
+          WAFFEL_ROH: /pfannkuchenRoh
+          HONIG_ROH_ID: /marmeladeRoh
+          SENF_ROH: /essigRoh
+          PFEFFER: /oliveRoh
+          KAPER_ROH: /sauerkrautRoh
+          APFEL_ID: ~   # technisch: Graph schema/_id, wird vom Connector zurueckgeschrieben
+          BIRNE: /torte
+          PFLAUME: schema:dateModified
+          KIRSCHE: /aprikose
+          PFIRSICH: /quitte
+          ERDBEERE: /himbeere
+          BROMBEERE: /heidelbeere
+        # --- Zusatzdaten Connector (nicht quellrelevant) ---
+        #   /traube                            <- Connector (CDC-Version)
+        #   schema:_xid                              <- generiert aus Tabellenname + REIS_ROH_ID
+
+      KAESE_ROH:
+        primaerschluessel: KAESE_ROH_ID
+        spalten:
+          KAESE_ROH_ID: schema:identifier
+          PFEFFER: /oliveRoh
+          QUARK_ROH: /joghurtRoh
+          KARTOFFEL: schema:description
+          BUTTER_ROH: /sahneRoh
+          MILCH_ROH: /tofuRoh
+          TEMPEH_ROH: /pilzRoh
+          ROSMARIN_ROH_ID: /salbeiRoh
+          KUERBIS_ID: /champignonRoh
+          PFIFFERLING_ROH_ID: /steinpilzRoh
+          TRUEFFEL_ROH_ID: /zimtRoh
+          NELKE_ROH_ID: /muskatRoh
+          VANILLE_ROH_ID: /kakaoRoh
+          KAFFEE_ROH: /teeRoh
+          SAFRAN_ROH: /pfefferRoh
+          SALZ_ROH: /karotteGekocht
+          TOMATE_GEKOCHT: /gurkeGekocht
+          PAPRIKA_GEKOCHT_ID: /zucchiniGekocht
+          LAUCH_ID: /aubergineGekocht
+          BROKKOLI_GEKOCHT: /blumenkohlGekocht
+          SPINAT_GEKOCHT: /mangoldGekocht
+          STRUDEL_ROH: /kuchenRoh
+          LAUCH_GEKOCHT: /zwiebelGekocht
+          KNOBLAUCH_GEKOCHT: /sellerieGekocht
+          APFEL_ID: ~   # technisch: Graph schema/_id, wird vom Connector zurueckgeschrieben
+          BIRNE: /torte
+          PFLAUME: schema:dateModified
+          KIRSCHE: /aprikose
+          PFIRSICH: /quitte
+          ERDBEERE: /himbeere
+          BROMBEERE: /heidelbeere
+        lookups:
+          - { spalte: VANILLE_ROH_ID, tabelle: PASTINAKE, ueber: "FENCHEL_GEKOCHT (GetBrundtlandBericht)", ziel: schema:name, zusammengesetzt: true }
+        # --- Zusatzdaten Connector (nicht quellrelevant) ---
+        #   /traube                            <- Connector (CDC-Version)
+        #   schema:_xid                              <- generiert aus Tabellenname + KAESE_ROH_ID
+        #   schema:name                              <- zusammengesetzt (siehe Mapper)
+    # Zusatzdaten Connector am Knoten (Adapter/Konstruktor): /orange, /mandarine, /rettichGekocht
+
+    kanten:
+      - von: schema:Person
+        verb: schema:initiator
+        nach: schema:Action
+        fremdschluessel:
+          tabelle: WIRSING_ROH
+          spalte: ENDIVIE_ROH
+          attribut: /chicoreeRoh
+        verweist_auf:
+          tabelle: TOMATE
+          spalte: TOMATE_ID
+          attribut: schema:sku
+      - von: schema:Action
+        verb: schema:agent
+        nach: schema:Person
+        fremdschluessel:
+          tabelle: WIRSING_ROH
+          spalte: BASILIKUM_ROH
+          attribut: /oreganoRoh
+        verweist_auf:
+          tabelle: TOMATE
+          spalte: TOMATE_ID
+          attribut: schema:sku
+      - von: schema:Action
+        verb: schema:agent
+        nach: schema:Project
+        fremdschluessel:
+          tabelle: WIRSING_ROH
+          spalte: KUERBIS_ID
+          attribut: /thymianRoh
+        verweist_auf:
+          tabelle: KUERBIS
+          spalte: KUERBIS_ID
+          attribut: schema:identifier
+      - von: schema:Action
+        verb: schema:memberOf
+        nach: schema:Ticket
+        fremdschluessel:
+          tabelle: WIRSING_ROH
+          spalte: ROSMARIN_ROH_ID
+          attribut: /salbeiRoh
+        verweist_auf:
+          tabelle: ROSMARIN_ROH
+          spalte: ROSMARIN_ROH_ID
+          attribut: schema:identifier
+      - von: schema:Action
+        verb: schema:memberOf
+        nach: schema:Action
+        fremdschluessel:
+          tabelle: MANDARINE_ROH
+          spalte: GRAPEFRUIT_ROH_ID
+          attribut: schema:identifier
+        verweist_auf:
+          tabelle: WIRSING_ROH
+          spalte: WIRSING_ROH_ID
+          attribut: schema:identifier
+        ueber: "GetSternBericht(GRAPEFRUIT_ROH_ID)"
+      - von: schema:Action
+        verb: schema:memberOf
+        nach: schema:Ticket
+        fremdschluessel:
+          tabelle: MANDARINE_ROH
+          spalte: GRAPEFRUIT_ROH_ID
+          attribut: schema:identifier
+        verweist_auf:
+          tabelle: ROSMARIN_ROH
+          spalte: ROSMARIN_ROH_ID
+          attribut: schema:identifier
+        ueber: "GetSternBericht(GRAPEFRUIT_ROH_ID)"
+      - von: schema:Action
+        verb: schema:memberOf
+        nach: schema:Action
+        fremdschluessel:
+          tabelle: REIS_ROH
+          spalte: HIRSE_ROH_ID
+          attribut: /quinoaRoh
+        verweist_auf:
+          tabelle: KAESE_ROH
+          spalte: KAESE_ROH_ID
+          attribut: schema:identifier
+      - von: schema:Action
+        verb: schema:memberOf
+        nach: schema:Ticket
+        fremdschluessel:
+          tabelle: KAESE_ROH
+          spalte: ROSMARIN_ROH_ID
+          attribut: /salbeiRoh
+        verweist_auf:
+          tabelle: ROSMARIN_ROH
+          spalte: ROSMARIN_ROH_ID
+          attribut: schema:identifier
+      - von: schema:Action
+        verb: schema:isRelatedTo
+        nach: schema:Action
+        fremdschluessel:
+          tabelle: KAESE_ROH
+          spalte: PFIFFERLING_ROH_ID
+          attribut: /steinpilzRoh
+        verweist_auf:
+          tabelle: KAESE_ROH
+          spalte: KAESE_ROH_ID
+          attribut: schema:identifier
+
+  # ---------------------------------------------------------------------------
+  schema:Ticket:
+    quell_tabellen:
+
+      ROSMARIN_ROH:
+        primaerschluessel: ROSMARIN_ROH_ID
+        spalten:
+          ROSMARIN_ROH_ID: [schema:identifier, schema:sku]
+          RADIESCHEN_GEKOCHT: schema:ticketNumber
+          PFEFFER: schema:eventStatus
+          MANGOLD_ID: /roteBeteGekocht
+          RETTICH_ID: /rucolaRoh
+          ZWIEBEL_ID: /pastinakeGekocht
+          KUERBIS_GEKOCHT_ID: /kartoffelGekocht
+          SUESSKARTOFFEL_GEKOCHT: /erbseGekocht
+          BOHNE_GEKOCHT: /linseGekocht
+          KUERBIS_ID: /champignonRoh
+          BASILIKUM_ROH: /oreganoRoh
+          KICHERERBSE_GEKOCHT_ID: /maisGekocht
+          ANANAS_ID: /artischockeGekocht
+          SPARGEL_GEKOCHT: /rosenkohlGekocht
+          GRUENKOHL_GEKOCHT_ID: /wirsingGekocht
+          ROTKOHL_GEKOCHT: /weisskohlGekocht
+          CHINAKOHL_GEKOCHT: /kohlrabiGekocht
+          RUCOLA_GEKOCHT: schema:startDate
+          FELDSALAT_GEKOCHT: /endivieGekocht
+          KNOBLAUCH_GEKOCHT: /sellerieGekocht
+          CHICOREE_GEKOCHT: /radicchioGekocht
+          OKRA_GEKOCHT: /ingwerGekocht
+          MEERRETTICH_GEKOCHT_ID: /schwarzwurzelGekocht
+          RADIESCHEN_ID: /topinamburGekocht
+          SCHALOTTE_GEKOCHT: /kresseGekocht
+          PETERSILIE_GEKOCHT: schema:publisher
+          DILL_GEKOCHT: /schnittlauchGekocht
+          BASILIKUM_GEKOCHT: /oreganoGekocht
+          THYMIAN_GEKOCHT: /rosmarinGekocht
+          SALBEI_GEKOCHT: /minzeGekocht
+          FENCHEL_ID: /korianderGekocht
+          APFEL_GEKOCHT: /birneGekocht
+          PFLAUME_GEKOCHT: /kirscheGekocht
+          APRIKOSE_GEKOCHT: /pfirsichGekocht
+          QUITTE_GEKOCHT: /erdbeereGekocht
+          KAKAO_ID: /kaffee
+          HIMBEERE_GEKOCHT: /brombeereGekocht
+          HEIDELBEERE_GEKOCHT_ID: /johannisbeereGekocht
+          KIRSCHE_ROH: /aprikoseRoh
+          STACHELBEERE_GEKOCHT: /traubeGekocht
+          ZITRONE_GEKOCHT: /orangeGekocht
+          MANDARINE_GEKOCHT: /grapefruitGekocht
+          BANANE_GEKOCHT: /ananasGekocht
+          MANGO_GEKOCHT: /papayaGekocht
+          KIWI_GEKOCHT: /feigeGekocht
+          DATTEL_GEKOCHT: /meloneGekocht
+          GRANATAPFEL_GEKOCHT: /haselnussGekocht
+          WALNUSS_GEKOCHT: /mandelGekocht
+          CASHEW_GEKOCHT: /pistazieGekocht
+          ERDNUSS_GEKOCHT: /kastanieGekocht
+          SESAM_GEKOCHT_ID: /leinsamenGekocht
+          HAFER_GEKOCHT: /gersteGekocht
+          BOHNE: /linse
+          ROGGEN_GEKOCHT: /dinkelGekocht
+          WEIZEN_GEKOCHT: /reisGekocht
+          HIRSE_GEKOCHT: schema:endDate
+          QUINOA_GEKOCHT: /nudelGekocht
+          BROT_GEKOCHT: /brezelGekocht
+          BROETCHEN_GEKOCHT: /knoedelGekocht
+          SPAETZLE_GEKOCHT: /strudelGekocht
+          KUCHEN_GEKOCHT: /torteGekocht
+          KEKS_GEKOCHT: /waffelGekocht
+          PFANNKUCHEN_GEKOCHT: /honigGekocht
+          MARMELADE_GEKOCHT: /senfGekocht
+          ESSIG_GEKOCHT: /oliveGekocht
+          KAPER_GEKOCHT: /sauerkrautGekocht
+          KAESE_GEKOCHT: /quarkGekocht
+          JOGHURT_GEKOCHT: /butterGekocht
+          LAUCH_ID: /aubergineGekocht
+          SAHNE_GEKOCHT_ID: /milchGekocht
+          TOFU_GEKOCHT_ID: /tempehGekocht
+          PILZ_GEKOCHT: /champignonGekocht
+          PFIFFERLING_GEKOCHT: /steinpilzGekocht
+          APFEL_ID: ~   # technisch: Graph schema/_id, wird vom Connector zurueckgeschrieben
+          BIRNE: schema:dateCreated
+          PFLAUME: schema:dateModified
+          KIRSCHE: /aprikose
+          PFIRSICH: /quitte
+          ERDBEERE: /himbeere
+          BROMBEERE: /heidelbeere
+        ergaenzt_aus:
+          - tabelle: KAROTTE
+            primaerschluessel: KAROTTE_ID
+            connect_filter: "ROSMARIN_ROH_ID = ROSMARIN_ROH.ROSMARIN_ROH_ID AND KNOBLAUCH_ID = 102"
+            spalten:
+              BUTTER_ROH: schema:description
+              KARTOFFEL: schema:disambiguatingDescription   # gekuerzt
+              FELDSALAT_ROH: schema:headline
+        kopiert_von_knoten:
+          - { spalte: BROMBEERE, tabelle: JOHANNISBEERE, schluessel: JOHANNISBEERE_ID, wert: JOHANNISBEERE, knoten: schema:Organization, attribut: schema:alternateName, ziel: /stachelbeere }
+        lookups:
+          - { spalte: FENCHEL_ID, tabelle: FENCHEL, ziel: schema:category }
+          - { spalte: MANGOLD_ID, tabelle: MANGOLD, ziel: schema:worstRating }
+          - { spalte: RETTICH_ID, tabelle: RETTICH, ziel: schema:additionalType }
+          - { spalte: LAUCH_ID, tabelle: LAUCH, ziel: /trueffelGekocht }
+          - { spalte: ZWIEBEL_ID, tabelle: ZWIEBEL, ziel: schema:bestRating }
+          - { spalte: RADIESCHEN_ID, tabelle: RADIESCHEN, ziel: schema:ratingCount }
+        # --- Zusatzdaten Connector (nicht quellrelevant) ---
+        #   /traube                            <- Connector (CDC-Version)
+        #   schema:provider                            <- fester Wert "club-of-rome"
+        #   schema:_xid                              <- generiert aus Tabellenname + ROSMARIN_ROH_ID
+        #   schema:about                           <- zusammengesetzt (siehe Mapper)
+        #   schema:name                              <- gleich schema:about
+        #   /zimtGekocht                     <- fester Wert "nil"
+        #   /nelkeGekocht              <- fester Wert "nil"
+        #   /muskatGekocht                   <- fester Wert "nil"
+    # Zusatzdaten Connector am Knoten (Adapter/Konstruktor): /orange, /vanilleGekocht, /kakaoGekocht, /mandarine
+
+    kanten:
+      - von: schema:Ticket
+        verb: schema:mainEntity
+        nach: schema:DefinedTerm
+        fremdschluessel:
+          tabelle: ROSMARIN_ROH
+          spalte: MEERRETTICH_GEKOCHT_ID
+          attribut: /schwarzwurzelGekocht
+        verweist_auf:
+          tabelle: MEERRETTICH_GEKOCHT
+          spalte: MEERRETTICH_GEKOCHT_ID
+          attribut: schema:identifier
+      - von: schema:Ticket
+        verb: schema:audience
+        nach: schema:Person
+        fremdschluessel:
+          tabelle: ROSMARIN_ROH
+          spalte: SUESSKARTOFFEL_GEKOCHT
+          attribut: /erbseGekocht
+        verweist_auf:
+          tabelle: TOMATE
+          spalte: TOMATE_ID
+          attribut: schema:sku
+      - von: schema:Ticket
+        verb: schema:agent
+        nach: schema:Person
+        fremdschluessel:
+          tabelle: ROSMARIN_ROH
+          spalte: BOHNE_GEKOCHT
+          attribut: /linseGekocht
+        verweist_auf:
+          tabelle: TOMATE
+          spalte: TOMATE_ID
+          attribut: schema:sku
+      - von: schema:Person
+        verb: schema:initiator
+        nach: schema:Ticket
+        fremdschluessel:
+          tabelle: ROSMARIN_ROH
+          spalte: SALBEI_GEKOCHT
+          attribut: /minzeGekocht
+        verweist_auf:
+          tabelle: TOMATE
+          spalte: TOMATE_ID
+          attribut: schema:sku
+      - von: schema:Ticket
+        verb: schema:agent
+        nach: schema:Service
+        fremdschluessel:
+          tabelle: ROSMARIN_ROH
+          spalte: KAKAO_ID
+          attribut: /kaffee
+        verweist_auf:
+          tabelle: KAKAO
+          spalte: KAKAO_ID
+          attribut: /kaffee
+      - von: schema:Ticket
+        verb: schema:agent
+        nach: schema:Project
+        fremdschluessel:
+          tabelle: ROSMARIN_ROH
+          spalte: KUERBIS_ID
+          attribut: /champignonRoh
+        verweist_auf:
+          tabelle: KUERBIS
+          spalte: KUERBIS_ID
+          attribut: schema:identifier
+      - von: schema:Project
+        verb: schema:accountablePerson
+        nach: schema:Ticket
+        fremdschluessel:
+          tabelle: ROSMARIN_ROH
+          spalte: APFEL_GEKOCHT
+          attribut: /birneGekocht
+        verweist_auf:
+          tabelle: KUERBIS
+          spalte: KUERBIS_ID
+          attribut: schema:identifier
+      - von: schema:Ticket
+        verb: schema:potentialAction
+        nach: schema:Ticket
+        fremdschluessel:
+          tabelle: ROSMARIN_ROH
+          spalte: SAHNE_GEKOCHT_ID
+          attribut: /milchGekocht
+        verweist_auf:
+          tabelle: ROSMARIN_ROH
+          spalte: ROSMARIN_ROH_ID
+          attribut: schema:identifier
+
+  # ---------------------------------------------------------------------------
+  schema:MediaObject:
+    quell_tabellen:
+
+      KAFFEE_GEKOCHT:
+        primaerschluessel: KAFFEE_GEKOCHT_ID
+        spalten:
+          KAFFEE_GEKOCHT_ID: schema:identifier
+          TEE_GEKOCHT: schema:name
+          SAFRAN_GEKOCHT: ~
+          PFEFFER_GEKOCHT_ID: /salzGekocht
+          KAROTTE_GEBACKEN_ID: /tomateGebacken
+          GURKE_GEBACKEN: /paprikaGebacken
+          ZUCCHINI_GEBACKEN: schema:contentUrl
+          AUBERGINE_GEBACKEN: schema:contentSize
+          BROKKOLI_GEBACKEN: schema:additionalType
+          BLUMENKOHL_GEBACKEN: /spinatGebacken
+          MANGOLD_GEBACKEN: /lauchGebacken
+          CHINAKOHL: /erdnuss
+          ZWIEBEL_GEBACKEN: /knoblauchGebacken
+          SELLERIE_GEBACKEN: /fenchelGebacken
+          APFEL_ID: ~   # technisch: Graph schema/_id, wird vom Connector zurueckgeschrieben
+          BIRNE: schema:dateCreated
+          PFLAUME: schema:dateModified
+          KIRSCHE: schema:author
+          PFIRSICH: schema:editor
+          ERDBEERE: ~
+          BROMBEERE: ~
+        # --- Zusatzdaten Connector (nicht quellrelevant) ---
+        #   /traube                            <- Connector (CDC-Version)
+        #   schema:_xid                              <- generiert aus Tabellenname + KAFFEE_GEKOCHT_ID
+    # Zusatzdaten Connector am Knoten (Adapter/Konstruktor): /orange, /vanilleGekocht, /kakaoGekocht, /mandarine
+
+    kanten:
+      - von: schema:MediaObject
+        verb: schema:citation
+        nach: schema:DataDownload
+        fremdschluessel:
+          tabelle: KAFFEE_GEKOCHT
+          spalte: PFEFFER_GEKOCHT_ID
+          attribut: /salzGekocht
+        verweist_auf:
+          tabelle: PFEFFER_GEKOCHT
+          spalte: PFEFFER_GEKOCHT_ID
+          attribut: schema:identifier
+      - von: schema:Ticket
+        verb: schema:associatedMedia
+        nach: schema:MediaObject
+        fremdschluessel:
+          tabelle: KAFFEE_GEKOCHT
+          spalte: KAROTTE_GEBACKEN_ID
+          attribut: /tomateGebacken
+        verweist_auf:
+          tabelle: ROSMARIN_ROH
+          spalte: ROSMARIN_ROH_ID
+          attribut: schema:identifier
+        bedingung: "RETTICH_GEBACKEN.RADIESCHEN_GEBACKEN = ROSMARIN_ROH"
+      - von: schema:EmailMessage
+        verb: schema:associatedMedia
+        nach: schema:MediaObject
+        fremdschluessel:
+          tabelle: KAFFEE_GEKOCHT
+          spalte: KAROTTE_GEBACKEN_ID
+          attribut: /tomateGebacken
+        verweist_auf:
+          tabelle: ROTE_BETE_GEBACKEN
+          spalte: ROTE_BETE_GEBACKEN_ID
+          attribut: /pastinakeGebacken
+        bedingung: "RETTICH_GEBACKEN.RADIESCHEN_GEBACKEN = ROTE_BETE_GEBACKEN"
+      - von: schema:EmailMessage
+        verb: schema:associatedMedia
+        nach: schema:MediaObject
+        fremdschluessel:
+          tabelle: KAFFEE_GEKOCHT
+          spalte: KAROTTE_GEBACKEN_ID
+          attribut: /tomateGebacken
+        verweist_auf:
+          tabelle: KUERBIS_GEBACKEN
+          spalte: KARTOFFEL_GEBACKEN_ID
+          attribut: /suesskartoffelGebacken
+        bedingung: "RETTICH_GEBACKEN.RADIESCHEN_GEBACKEN = KUERBIS_GEBACKEN"
+      - von: schema:Comment
+        verb: schema:associatedMedia
+        nach: schema:MediaObject
+        fremdschluessel:
+          tabelle: KAFFEE_GEKOCHT
+          spalte: KAROTTE_GEBACKEN_ID
+          attribut: /tomateGebacken
+        verweist_auf:
+          tabelle: KAROTTE
+          spalte: KAROTTE_ID
+          attribut: schema:identifier
+        bedingung: "RETTICH_GEBACKEN.RADIESCHEN_GEBACKEN = KAROTTE"
+      - von: schema:Comment
+        verb: schema:associatedMedia
+        nach: schema:MediaObject
+        fremdschluessel:
+          tabelle: KAFFEE_GEKOCHT
+          spalte: KAROTTE_GEBACKEN_ID
+          attribut: /tomateGebacken
+        verweist_auf:
+          tabelle: ERBSE_GEBACKEN
+          spalte: ERBSE_GEBACKEN_ID
+          attribut: schema:identifier
+        bedingung: "RETTICH_GEBACKEN.RADIESCHEN_GEBACKEN = ERBSE_GEBACKEN"
+
+  # ---------------------------------------------------------------------------
+  schema:DataDownload:
+    quell_tabellen:
+
+      PFEFFER_GEKOCHT:
+        primaerschluessel: PFEFFER_GEKOCHT_ID
+        spalten:
+          PFEFFER_GEKOCHT_ID: [schema:identifier, /salzGekocht]
+          ZWIEBEL_GEBACKEN: /knoblauchGebacken
+          SELLERIE_GEBACKEN: /fenchelGebacken
+          BOHNE_GEBACKEN: ~
+          APFEL_ID: ~   # technisch: Graph schema/_id, wird vom Connector zurueckgeschrieben
+          BIRNE: schema:dateCreated
+          PFLAUME: schema:dateModified
+          KIRSCHE: ~
+          PFIRSICH: schema:editor
+          ERDBEERE: ~
+          BROMBEERE: ~
+        # --- Zusatzdaten Connector (nicht quellrelevant) ---
+        #   /traube                            <- Connector (CDC-Version)
+        #   schema:_xid                              <- generiert aus Tabellenname + PFEFFER_GEKOCHT_ID
+    # Zusatzdaten Connector am Knoten (Adapter/Konstruktor): /orange, /mandarine
+
+  # ---------------------------------------------------------------------------
+  schema:DefinedTerm:
+    quell_tabellen:
+
+      MEERRETTICH_GEKOCHT:
+        primaerschluessel: MEERRETTICH_GEKOCHT_ID
+        spalten:
+          MEERRETTICH_GEKOCHT_ID: schema:identifier
+          MEERRETTICH_GEKOCHT: schema:name
+          LINSE_GEBACKEN_ID: /kichererbseGebacken
+          CHINAKOHL: schema:description
+          MAIS_GEBACKEN: /artischockeGebacken
+          ENDIVIE: schema:validFrom
+          CHICOREE: schema:validThrough
+          SPARGEL_GEBACKEN: /rosenkohlGebacken
+          APFEL_ID: ~   # technisch: Graph schema/_id, wird vom Connector zurueckgeschrieben
+          BIRNE: /torte
+          PFLAUME: /keks
+          KIRSCHE: /aprikose
+          PFIRSICH: /quitte
+          ERDBEERE: /himbeere
+          BROMBEERE: /heidelbeere
+        kopiert_von_knoten:
+          - { spalte: BROMBEERE, tabelle: JOHANNISBEERE, schluessel: JOHANNISBEERE_ID, wert: JOHANNISBEERE, knoten: schema:Organization, attribut: schema:alternateName, ziel: /stachelbeere }
+        # --- Zusatzdaten Connector (nicht quellrelevant) ---
+        #   /traube                            <- Connector (CDC-Version)
+        #   schema:_xid                              <- generiert aus Tabellenname + MEERRETTICH_GEKOCHT_ID
+    # Zusatzdaten Connector am Knoten (Adapter/Konstruktor): /orange, /mandarine
+
+  # ---------------------------------------------------------------------------
+  schema:Comment:
+    quell_tabellen:
+
+      KAROTTE:
+        primaerschluessel: KAROTTE_ID
+        spalten:
+          KAROTTE_ID: schema:identifier
+          ROSMARIN_ROH_ID: /salbeiRoh
+          CHINAKOHL_ROH: schema:position
+          KNOBLAUCH_ID: /gruenkohlGebacken
+          WIRSING_GEBACKEN_ID: /rotkohlGebacken
+          WEISSKOHL_GEBACKEN: /chinakohlGebacken
+          KOHLRABI_GEBACKEN: /rucolaGebacken
+          FELDSALAT_ROH: /feldsalatGebacken
+          ENDIVIE_GEBACKEN_ID: /chicoreeGebacken
+          RADICCHIO_GEBACKEN: /okraGebacken
+          INGWER_GEBACKEN: /meerrettichGebacken
+          SCHWARZWURZEL_GEBACKEN: /topinamburGebacken
+          SCHALOTTE_GEBACKEN: /kresseGebacken
+          ENDIVIE_ROH: /petersilieGebacken
+          RADICCHIO_ROH: schema:dateCreated
+          INGWER_ROH: /meerrettichRoh
+          KARTOFFEL: schema:abstract   # gekuerzt
+          BUTTER_ROH: schema:text
+          DILL_GEBACKEN: /schnittlauchGebacken
+          PETERSILIE_ROH: ~
+          JOHANNISBEERE_ROH: ~
+          TRAUBE_ROH: ~
+          SUESSKARTOFFEL: ~
+          BOHNE: ~
+          BASILIKUM_GEBACKEN: ~
+          KUERBIS_ID: /champignonRoh
+          ERDBEERE_ROH: /himbeereRoh
+          OREGANO_GEBACKEN: ~
+          THYMIAN_GEBACKEN: ~
+          ROSMARIN_GEBACKEN: ~
+          SALBEI_GEBACKEN: ~
+          KARTOFFEL_GEBACKEN_ID: /suesskartoffelGebacken
+          MINZE_GEBACKEN: ~
+          KORIANDER_GEBACKEN: ~
+          APFEL_ID: ~   # technisch: Graph schema/_id, wird vom Connector zurueckgeschrieben
+          BIRNE: /torte
+          PFLAUME: /keks
+          KIRSCHE: /aprikose
+          PFIRSICH: /quitte
+          ERDBEERE: /himbeere
+          BROMBEERE: /heidelbeere
+        kopiert_von_knoten:
+          - { spalte: ENDIVIE_ROH, tabelle: TOMATE, schluessel: TOMATE_ID, wert: APFEL_GEBACKEN, knoten: schema:Person, attribut: schema:identifier, ziel: /chicoreeRoh }
+          - { spalte: BROMBEERE, tabelle: JOHANNISBEERE, schluessel: JOHANNISBEERE_ID, wert: JOHANNISBEERE, knoten: schema:Organization, attribut: schema:alternateName, ziel: /stachelbeere }
+        lookups:
+          - { spalte: KNOBLAUCH_ID, tabelle: KNOBLAUCH, ziel: schema:additionalType }
+        # --- Zusatzdaten Connector (nicht quellrelevant) ---
+        #   /traube                            <- Connector (CDC-Version)
+        #   schema:_xid                              <- generiert aus Tabellenname + KAROTTE_ID
+        #   schema:provider                            <- fester Wert "club-of-rome"
+
+      ERBSE_GEBACKEN:
+        primaerschluessel: ERBSE_GEBACKEN_ID
+        spalten:
+          ERBSE_GEBACKEN_ID: schema:identifier
+          BIRNE_GEBACKEN: /pflaumeGebacken
+          KARTOFFEL: schema:abstract
+          BUTTER_ROH: schema:text
+          KNOBLAUCH_ID: /kirscheGebacken
+          KAESE_ROH_ID: /aprikoseGebacken
+          TOMATE_ID: /dattel
+          APFEL_ID: ~   # technisch: Graph schema/_id, wird vom Connector zurueckgeschrieben
+          BIRNE: schema:dateCreated
+          PFLAUME: schema:dateModified
+          KIRSCHE: /aprikose
+          PFIRSICH: /quitte
+          ERDBEERE: /himbeere
+          BROMBEERE: /heidelbeere
+        # --- Zusatzdaten Connector (nicht quellrelevant) ---
+        #   /traube                            <- Connector (CDC-Version)
+        #   schema:_xid                              <- generiert aus Tabellenname + ERBSE_GEBACKEN_ID
+    # Zusatzdaten Connector am Knoten (Adapter/Konstruktor): /orange, /vanilleGekocht, /kakaoGekocht, /mandarine
+
+    kanten:
+      - von: schema:Comment
+        verb: schema:memberOf
+        nach: schema:Ticket
+        fremdschluessel:
+          tabelle: KAROTTE
+          spalte: ROSMARIN_ROH_ID
+          attribut: /salbeiRoh
+        verweist_auf:
+          tabelle: ROSMARIN_ROH
+          spalte: ROSMARIN_ROH_ID
+          attribut: schema:identifier
+      - von: schema:Person
+        verb: schema:contributor
+        nach: schema:Comment
+        fremdschluessel:
+          tabelle: KAROTTE
+          spalte: ENDIVIE_ROH
+          attribut: /petersilieGebacken
+        verweist_auf:
+          tabelle: TOMATE
+          spalte: TOMATE_ID
+          attribut: schema:sku
+      - von: schema:Project
+        verb: schema:contributor
+        nach: schema:Comment
+        fremdschluessel:
+          tabelle: KAROTTE
+          spalte: KUERBIS_ID
+          attribut: /champignonRoh
+        verweist_auf:
+          tabelle: KUERBIS
+          spalte: KUERBIS_ID
+          attribut: schema:identifier
+      - von: schema:EmailMessage
+        verb: schema:mentions
+        nach: schema:Comment
+        fremdschluessel:
+          tabelle: KAROTTE
+          spalte: KARTOFFEL_GEBACKEN_ID
+          attribut: /suesskartoffelGebacken
+        verweist_auf:
+          tabelle: KUERBIS_GEBACKEN
+          spalte: KARTOFFEL_GEBACKEN_ID
+          attribut: /suesskartoffelGebacken
+      - von: schema:Comment
+        verb: schema:memberOf
+        nach: schema:Action
+        fremdschluessel:
+          tabelle: ERBSE_GEBACKEN
+          spalte: KAESE_ROH_ID
+          attribut: /aprikoseGebacken
+        verweist_auf:
+          tabelle: KAESE_ROH
+          spalte: KAESE_ROH_ID
+          attribut: schema:identifier
+
+  # ---------------------------------------------------------------------------
+  schema:IndividualProduct:
+    quell_tabellen:
+
+      PFIRSICH_GEBACKEN:
+        primaerschluessel: PFIRSICH_GEBACKEN_ID
+        spalten:
+          PFIRSICH_GEBACKEN_ID: /quitteGebacken
+          ERDBEERE_GEBACKEN: schema:name
+          HIMBEERE_GEBACKEN_ID: /rucolaRoh
+          PFEFFER: schema:creativeWorkStatus
+          BROMBEERE_GEBACKEN: schema:availability
+          HEIDELBEERE_GEBACKEN: schema:serialNumber
+          JOHANNISBEERE_GEBACKEN_ID: schema:productID
+          STACHELBEERE_GEBACKEN: schema:availabilityEnds
+          CHINAKOHL: /erdnuss
+          TRAUBE_GEBACKEN: /zitroneGebacken
+          ORANGE_GEBACKEN: /mandarineGebacken
+          GRAPEFRUIT_GEBACKEN: /bananeGebacken
+          ANANAS_GEBACKEN: /mangoGebacken
+          PAPAYA_GEBACKEN: /kiwiGebacken
+          FEIGE_GEBACKEN: /dattelGebacken
+          MELONE_GEBACKEN: /granatapfelGebacken
+          HASELNUSS_GEBACKEN: /walnussGebacken
+          MANDEL_GEBACKEN: /cashewGebacken
+          PISTAZIE_GEBACKEN: /erdnussGebacken
+          KASTANIE_GEBACKEN: /sesamGebacken
+          LEINSAMEN_GEBACKEN: /haferGebacken
+          GERSTE_GEBACKEN: schema:mpn
+          ROGGEN_GEBACKEN: /dinkelGebacken
+          WEIZEN_GEBACKEN: /reisGebacken
+          HIRSE_GEBACKEN: /quinoaGebacken
+          NUDEL_GEBACKEN: /brotGebacken
+          SCHWARZWURZEL: /topinambur
+          BREZEL_GEBACKEN: schema:availabilityStarts
+          BROETCHEN_GEBACKEN: /knoedelGebacken
+          BROKKOLI_ROH: /blumenkohlRoh
+          SPAETZLE_GEBACKEN: /strudelGebacken
+          ENDIVIE: /steinpilz
+          CHICOREE: /trueffel
+          KUCHEN_GEBACKEN: /torteGebacken
+          KARTOFFEL_ROH: /suesskartoffelRoh
+          ERBSE_ROH: /bohneRoh
+          MAIS_ROH: ~
+          SPARGEL_ROH: /rosenkohlRoh
+          LINSE_ROH: /kichererbseRoh
+          PASTINAKE_ROH: /kuerbisRoh
+          KEKS_GEBACKEN: /waffelGebacken
+          SPAETZLE: /pfannkuchenGebacken
+          APFEL_ID: ~   # technisch: Graph schema/_id, wird vom Connector zurueckgeschrieben
+          BIRNE: /torte
+          PFLAUME: /keks
+          KIRSCHE: /aprikose
+          PFIRSICH: /quitte
+          ERDBEERE: ~
+          BROMBEERE: ~
+        # --- Zusatzdaten Connector (nicht quellrelevant) ---
+        #   /traube                            <- Connector (CDC-Version)
+        #   schema:_xid                              <- generiert aus Tabellenname + PFIRSICH_GEBACKEN_ID
+
+      KICHERERBSE_GEKOCHT:
+        primaerschluessel: KICHERERBSE_GEKOCHT_ID
+        spalten:
+          KICHERERBSE_GEKOCHT_ID: [schema:identifier, /maisGekocht]
+          HONIG_GEBACKEN: /marmeladeGebacken
+          SENF_GEBACKEN_ID: /essigGebacken
+          PFEFFER: schema:creativeWorkStatus
+          OLIVE_GEBACKEN: /kaperGebacken
+          SAUERKRAUT_GEBACKEN_ID: /kaeseGebacken
+          CHINAKOHL: /erdnuss
+          ENDIVIE: /salz
+          CHICOREE: /karotteRoh
+          ZUCCHINI: schema:name
+          QUARK_GEBACKEN: /joghurtGebacken
+          SCHWARZWURZEL: /topinambur
+          BUTTER_GEBACKEN_ID: /sahneGebacken
+          BROKKOLI_ROH: /blumenkohlRoh
+          LAUCH_ROH: /zwiebelRoh
+          FENCHEL_ROH: /rettichRoh
+          MILCH_GEBACKEN_ID: /tofuGebacken
+          MILCH_GEBACKEN: /tempehGebacken
+          PASTINAKE_ROH: /kuerbisRoh
+          SPARGEL_ROH: /rosenkohlRoh
+          ERBSE_ROH: /bohneRoh
+          MAIS_ROH: /artischockeRoh
+          KARTOFFEL_ROH: /suesskartoffelRoh
+          PILZ_GEBACKEN: /champignonGebacken
+          PFIFFERLING_GEBACKEN: /steinpilzGebacken
+          TRUEFFEL_GEBACKEN: /zimtGebacken
+          NELKE_GEBACKEN: /muskatGebacken
+          VANILLE_GEBACKEN: /kakaoGebacken
+          KUERBIS_ID: /champignonRoh
+          LINSE_ROH: /kichererbseRoh
+          KUCHEN: /kaffeeGebacken
+          SPAETZLE: /teeGebacken
+          APFEL_ID: ~   # technisch: Graph schema/_id, wird vom Connector zurueckgeschrieben
+          BIRNE: schema:dateCreated
+          PFLAUME: schema:dateModified
+          KIRSCHE: ~
+          PFIRSICH: schema:editor
+          ERDBEERE: /himbeere
+          BROMBEERE: /heidelbeere
+        kopiert_von_knoten:
+          - { spalte: BROMBEERE, tabelle: JOHANNISBEERE, schluessel: JOHANNISBEERE_ID, wert: JOHANNISBEERE, knoten: schema:Organization, attribut: schema:alternateName, ziel: /stachelbeere }
+        # --- Zusatzdaten Connector (nicht quellrelevant) ---
+        #   /traube                            <- Connector (CDC-Version)
+        #   schema:_xid                              <- generiert aus Tabellenname + KICHERERBSE_GEKOCHT_ID
+    # Zusatzdaten Connector am Knoten (Adapter/Konstruktor): /orange, /mandarine
+
+    kanten:
+      - von: schema:IndividualProduct
+        verb: schema:memberOf
+        nach: schema:Product
+        fremdschluessel:
+          tabelle: PFIRSICH_GEBACKEN
+          spalte: HIMBEERE_GEBACKEN_ID
+          attribut: /rucolaRoh
+        verweist_auf:
+          tabelle: HIMBEERE_GEBACKEN
+          spalte: HIMBEERE_GEBACKEN_ID
+          attribut: schema:identifier
+      - von: schema:Person
+        verb: schema:maintainer
+        nach: schema:IndividualProduct
+        fremdschluessel:
+          tabelle: KICHERERBSE_GEKOCHT
+          spalte: SENF_GEBACKEN_ID
+          attribut: /essigGebacken
+        verweist_auf:
+          tabelle: TOMATE
+          spalte: TOMATE_ID
+          attribut: schema:sku
+      - von: schema:Project
+        verb: schema:accountablePerson
+        nach: schema:IndividualProduct
+        fremdschluessel:
+          tabelle: KICHERERBSE_GEKOCHT
+          spalte: KUERBIS_ID
+          attribut: /champignonRoh
+        verweist_auf:
+          tabelle: KUERBIS
+          spalte: KUERBIS_ID
+          attribut: schema:identifier
+
+  # ---------------------------------------------------------------------------
+  schema:EmailMessage:
+    quell_tabellen:
+
+      ROTE_BETE_GEBACKEN:
+        primaerschluessel: ROTE_BETE_GEBACKEN_ID
+        spalten:
+          ROTE_BETE_GEBACKEN_ID: /pastinakeGebacken
+          SAFRAN_GEBACKEN: /pfefferGebacken
+          SALZ_GEBACKEN: /karotteGerieben
+          TOMATE_GERIEBEN: /gurkeGerieben
+          PAPRIKA_GERIEBEN: /zucchiniGerieben
+          AUBERGINE_GERIEBEN: schema:creativeWorkStatus
+          BROKKOLI_GERIEBEN: /blumenkohlGerieben
+          SPINAT_GERIEBEN: /mangoldGerieben
+          LAUCH_GERIEBEN: /zwiebelGerieben
+          KNOBLAUCH_GERIEBEN: schema:about
+          SELLERIE_GERIEBEN: /fenchelGerieben
+          RETTICH_GERIEBEN: schema:text
+          RADIESCHEN_GERIEBEN: /roteBeteGerieben
+          PASTINAKE_GERIEBEN: /kuerbisGerieben
+          KARTOFFEL_GERIEBEN: schema:sender
+          SUESSKARTOFFEL_GERIEBEN: schema:recipient
+          ERBSE_GERIEBEN: ~
+          SCHWARZWURZEL: /topinambur
+          ROSMARIN_ROH_ID: /salbeiRoh
+          KAROTTE_ID: /bohneGerieben
+          CHINAKOHL: /erdnuss
+          LINSE_GERIEBEN: /kichererbseGerieben
+          MAIS_GERIEBEN: /artischockeGerieben
+          APFEL_ID: ~   # technisch: Graph schema/_id, wird vom Connector zurueckgeschrieben
+          BIRNE: /torte
+          PFLAUME: /keks
+          KIRSCHE: /aprikose
+          PFIRSICH: /quitte
+          ERDBEERE: /himbeere
+          BROMBEERE: /heidelbeere
+        kopiert_von_knoten:
+          - { spalte: BROMBEERE, tabelle: JOHANNISBEERE, schluessel: JOHANNISBEERE_ID, wert: JOHANNISBEERE, knoten: schema:Organization, attribut: schema:alternateName, ziel: /stachelbeere }
+        # --- Zusatzdaten Connector (nicht quellrelevant) ---
+        #   /traube                            <- Connector (CDC-Version)
+        #   schema:_xid                              <- generiert aus Tabellenname + ROTE_BETE_GEBACKEN_ID
+
+      KUERBIS_GEBACKEN:
+        primaerschluessel: KARTOFFEL_GEBACKEN_ID
+        spalten:
+          KARTOFFEL_GEBACKEN_ID: /suesskartoffelGebacken
+          SPARGEL_GERIEBEN: schema:recipient
+          ROSENKOHL_GERIEBEN: schema:ccRecipient
+          GRUENKOHL_GERIEBEN: schema:bccRecipient
+          WIRSING_GERIEBEN: /rotkohlGerieben
+          PFEFFER: schema:creativeWorkStatus
+          WEISSKOHL_GERIEBEN: /chinakohlGerieben
+          KOHLRABI_GERIEBEN: ~
+          RUCOLA_GERIEBEN: schema:about
+          FELDSALAT_GERIEBEN: schema:text
+          AUBERGINE_ID: /endivieGerieben
+          CHICOREE_GERIEBEN: /radicchioGerieben
+          OKRA_GERIEBEN: schema:sender
+          APFEL_ID: ~   # technisch: Graph schema/_id, wird vom Connector zurueckgeschrieben
+          BIRNE: /torte
+          PFLAUME: /keks
+          KIRSCHE: /aprikose
+          PFIRSICH: /quitte
+          ERDBEERE: /himbeere
+          BROMBEERE: /heidelbeere
+        kopiert_von_knoten:
+          - { spalte: BROMBEERE, tabelle: JOHANNISBEERE, schluessel: JOHANNISBEERE_ID, wert: JOHANNISBEERE, knoten: schema:Organization, attribut: schema:alternateName, ziel: /stachelbeere }
+        lookups:
+          - { spalte: AUBERGINE_ID, tabelle: AUBERGINE, ziel: /ingwerGerieben }
+        # --- Zusatzdaten Connector (nicht quellrelevant) ---
+        #   /traube                            <- Connector (CDC-Version)
+        #   schema:_xid                              <- generiert aus Tabellenname + KARTOFFEL_GEBACKEN_ID
+    # Zusatzdaten Connector am Knoten (Adapter/Konstruktor): /orange, /vanilleGekocht, /kakaoGekocht, /mandarine
+
+    kanten:
+      - von: schema:Ticket
+        verb: schema:hasPart
+        nach: schema:EmailMessage
+        fremdschluessel:
+          tabelle: ROTE_BETE_GEBACKEN
+          spalte: ROSMARIN_ROH_ID
+          attribut: /salbeiRoh
+        verweist_auf:
+          tabelle: ROSMARIN_ROH
+          spalte: ROSMARIN_ROH_ID
+          attribut: schema:identifier
+      - von: schema:EmailMessage
+        verb: schema:mentions
+        nach: schema:Comment
+        fremdschluessel:
+          tabelle: ROTE_BETE_GEBACKEN
+          spalte: KAROTTE_ID
+          attribut: /bohneGerieben
+        verweist_auf:
+          tabelle: KAROTTE
+          spalte: KAROTTE_ID
+          attribut: schema:identifier
+
+  # ---------------------------------------------------------------------------
+  schema:Event:
+    quell_tabellen:
+
+      MEERRETTICH_GERIEBEN:
+        primaerschluessel: MEERRETTICH_GERIEBEN_ID
+        spalten:
+          MEERRETTICH_GERIEBEN_ID: schema:identifier
+          KAESE_ROH_ID: /schwarzwurzelGerieben
+          TOPINAMBUR_GERIEBEN: /schalotteGerieben
+          KRESSE_GERIEBEN: /petersilieGerieben
+          KARTOFFEL: schema:description
+          BUTTER_ROH: schema:headline
+          APFEL_ID: ~   # technisch: Graph schema/_id, wird vom Connector zurueckgeschrieben
+          BIRNE: /torte
+          PFLAUME: schema:dateModified
+          KIRSCHE: /aprikose
+          PFIRSICH: /quitte
+          ERDBEERE: /himbeere
+          BROMBEERE: /heidelbeere
+        # --- Zusatzdaten Connector (nicht quellrelevant) ---
+        #   /traube                            <- Connector (CDC-Version)
+        #   schema:_xid                              <- generiert aus Tabellenname + MEERRETTICH_GERIEBEN_ID
+    # Zusatzdaten Connector am Knoten (Adapter/Konstruktor): /orange, /mandarine
+
+    kanten:
+      - von: schema:Event
+        verb: schema:isRelatedTo
+        nach: schema:Action
+        fremdschluessel:
+          tabelle: MEERRETTICH_GERIEBEN
+          spalte: KAESE_ROH_ID
+          attribut: /schwarzwurzelGerieben
+        verweist_auf:
+          tabelle: KAESE_ROH
+          spalte: KAESE_ROH_ID
+          attribut: schema:identifier
+
+  # ---------------------------------------------------------------------------
+  schema:Place:
+    quell_tabellen:
+
+      GRUENKOHL_GEKOCHT:
+        primaerschluessel: GRUENKOHL_GEKOCHT_ID
+        spalten:
+          GRUENKOHL_GEKOCHT_ID: schema:globalLocationNumber
+          DILL_GERIEBEN: schema:name
+          WAFFEL_ID: /pfannkuchen
+          SCHNITTLAUCH_GERIEBEN: /basilikumGerieben
+          OREGANO_GERIEBEN: /thymianGerieben
+          ROSMARIN_GERIEBEN: /salbeiGerieben
+          MINZE_GERIEBEN: /korianderGerieben
+          APFEL_GERIEBEN: /birneGerieben
+          ENDIVIE: /steinpilz
+          CHICOREE: /trueffel
+          SCHWARZWURZEL: /topinambur
+          APFEL_ID: ~   # technisch: Graph schema/_id, wird vom Connector zurueckgeschrieben
+          BIRNE: /torte
+          PFLAUME: /keks
+          KIRSCHE: /aprikose
+          PFIRSICH: /quitte
+          ERDBEERE: /himbeere
+          BROMBEERE: /heidelbeere
+        kopiert_von_knoten:
+          - { spalte: BROMBEERE, tabelle: JOHANNISBEERE, schluessel: JOHANNISBEERE_ID, wert: JOHANNISBEERE, knoten: schema:Organization, attribut: schema:alternateName, ziel: /stachelbeere }
+        # --- Zusatzdaten Connector (nicht quellrelevant) ---
+        #   /traube                            <- Connector (CDC-Version)
+        #   schema:_xid                              <- generiert aus Tabellenname + GRUENKOHL_GEKOCHT_ID
+    # Zusatzdaten Connector am Knoten (Adapter/Konstruktor): /orange, /mandarine
+
+    kanten:
+      - von: schema:Place
+        verb: schema:containedInPlace
+        nach: schema:PostalAddress
+        fremdschluessel:
+          tabelle: GRUENKOHL_GEKOCHT
+          spalte: WAFFEL_ID
+          attribut: /pfannkuchen
+        verweist_auf:
+          tabelle: WAFFEL
+          spalte: WAFFEL_ID
+          attribut: /pfannkuchen
+
+  # ---------------------------------------------------------------------------
+  schema:Organization:
+    quell_tabellen:
+
+      PFLAUME_GERIEBEN:
+        primaerschluessel: PFLAUME_GERIEBEN_ID
+        spalten:
+          PFLAUME_GERIEBEN_ID: schema:sku
+          KIRSCHE_GERIEBEN: schema:alternateName
+          APRIKOSE_GERIEBEN: schema:name
+          SPARGEL_GEKOCHT: schema:telephone
+          PFIRSICH_GERIEBEN: /quitteGerieben
+          ESSIG: ~
+          SAUERKRAUT: schema:postalCode
+          KAESE: /quark
+          JOGHURT: schema:addressLocality
+          BUTTER: schema:addressCountry
+          ERDBEERE_GERIEBEN: /himbeereGerieben
+          ENDIVIE: /salz
+          CHICOREE: /karotteRoh
+          BROMBEERE_GERIEBEN: /heidelbeereGerieben
+          MILCH: ~
+          TEMPEH: ~
+          CHAMPIGNON: /johannisbeereGerieben
+          PFIFFERLING: /stachelbeereGerieben
+          TRAUBE_GERIEBEN: schema:naics
+          SCHWARZWURZEL: /topinambur
+          ZITRONE_GERIEBEN: /orangeGerieben
+          ARTISCHOCKE: schema:email
+          MANDARINE_GERIEBEN: /grapefruitGerieben
+          BANANE_GERIEBEN: /ananasGerieben
+          SUESSKARTOFFEL: /erbse
+          BOHNE: /linse
+          PFEFFER: schema:creativeWorkStatus
+          MANGO_GERIEBEN: /papayaGerieben
+          KIWI_GERIEBEN_ID: /feigeGerieben
+          DATTEL_GERIEBEN_ID: /meloneGerieben
+          GRANATAPFEL_GERIEBEN: /haselnussGerieben
+          APFEL_ID: ~   # technisch: Graph schema/_id, wird vom Connector zurueckgeschrieben
+          BIRNE: /torte
+          PFLAUME: /keks
+          KIRSCHE: /aprikose
+          PFIRSICH: /quitte
+          ERDBEERE: /himbeere
+          BROMBEERE: /heidelbeere
+        kopiert_von_knoten:
+          - { spalte: BROMBEERE, tabelle: JOHANNISBEERE, schluessel: JOHANNISBEERE_ID, wert: JOHANNISBEERE, knoten: schema:Organization, attribut: schema:alternateName, ziel: /stachelbeere }
+        # --- Zusatzdaten Connector (nicht quellrelevant) ---
+        #   /traube                            <- Connector (CDC-Version)
+        #   schema:_xid                              <- generiert aus Tabellenname + PFLAUME_GERIEBEN_ID
+        #   schema:streetAddress                     <- zusammengesetzt (siehe Mapper)
+
+      GRAPEFRUIT:
+        primaerschluessel: GRAPEFRUIT_ID
+        spalten:
+          GRAPEFRUIT_ID: /banane
+          GRAPEFRUIT: schema:name
+          KARTOFFEL: schema:description
+          CHINAKOHL: /kohlrabi
+          WALNUSS_GERIEBEN: /mandelGerieben
+          TOMATE_ID: /dattel
+          PFEFFER: /oliveRoh
+          ARTISCHOCKE: schema:email
+          ENDIVIE: /steinpilz
+          CHICOREE: /trueffel
+          CASHEW_GERIEBEN_ID: /pistazieGerieben
+          PAPRIKA_ID: /erdnussGerieben
+          SCHWARZWURZEL: /topinambur
+          BUTTER_ROH: /sahneRoh
+          SPAETZLE: /pfannkuchenGebacken
+          STRUDEL_ID: schema:globalLocationNumber
+          APFEL_ID: ~   # technisch: Graph schema/_id, wird vom Connector zurueckgeschrieben
+          BIRNE: /torte
+          PFLAUME: /keks
+          KIRSCHE: /aprikose
+          PFIRSICH: /quitte
+          ERDBEERE: /himbeere
+          BROMBEERE: /heidelbeere
+        kopiert_von_knoten:
+          - { spalte: BROMBEERE, tabelle: JOHANNISBEERE, schluessel: JOHANNISBEERE_ID, wert: JOHANNISBEERE, knoten: schema:Organization, attribut: schema:alternateName, ziel: /stachelbeere }
+        lookups:
+          - { spalte: PAPRIKA_ID, tabelle: PAPRIKA, ziel: /kastanieGerieben }
+        # --- Zusatzdaten Connector (nicht quellrelevant) ---
+        #   /traube                            <- Connector (CDC-Version)
+        #   schema:_xid                              <- generiert aus Tabellenname + GRAPEFRUIT_ID
+
+      SESAM_GERIEBEN:
+        primaerschluessel: SESAM_GERIEBEN_ID
+        spalten:
+          SESAM_GERIEBEN_ID: /leinsamenGerieben
+          HAFER_GERIEBEN: /gersteGerieben
+          APRIKOSE_GERIEBEN: /roggenGerieben
+          SPARGEL_GEKOCHT: /rosenkohlGekocht
+          BUTTER: /sahne
+          ENDIVIE: /steinpilz
+          CHICOREE: /trueffel
+          CHINAKOHL: /kohlrabi
+          ARTISCHOCKE: /dinkelGerieben
+          WEIZEN_GERIEBEN: /reisGerieben
+          HIRSE_GERIEBEN: /quinoaGerieben
+          SCHWARZWURZEL: /topinambur
+          APFEL_ID: ~   # technisch: Graph schema/_id, wird vom Connector zurueckgeschrieben
+          BIRNE: /torte
+          PFLAUME: /keks
+          KIRSCHE: /aprikose
+          PFIRSICH: /quitte
+          ERDBEERE: /himbeere
+        # --- Zusatzdaten Connector (nicht quellrelevant) ---
+        #   /traube                            <- Connector (CDC-Version)
+        #   schema:_xid                              <- generiert aus Tabellenname + SESAM_GERIEBEN_ID
+
+      JOHANNISBEERE:
+        primaerschluessel: JOHANNISBEERE_ID
+        spalten:
+          JOHANNISBEERE_ID: schema:sku
+          JOHANNISBEERE: schema:alternateName
+          NUDEL_GERIEBEN: /brotGerieben
+          BREZEL_GERIEBEN: /broetchenGerieben
+          KNOEDEL_GERIEBEN: /spaetzleGerieben
+          STRUDEL_GERIEBEN: /kuchenGerieben
+          TORTE_GERIEBEN_ID: /keksGerieben
+          WAFFEL_GERIEBEN_ID: /pfannkuchenGerieben
+          HONIG_GERIEBEN_ID: /marmeladeGerieben
+          SENF_GERIEBEN_ID: /essigGerieben
+          OLIVE_GERIEBEN_ID: /kaperGerieben
+          SAUERKRAUT_GERIEBEN_ID: /kaeseGerieben
+          QUARK_GERIEBEN_ID: /joghurtGerieben
+          BUTTER_GERIEBEN_ID: /sahneGerieben
+          MILCH_GERIEBEN_ID: /tofuGerieben
+          TEMPEH_GERIEBEN: /pilzGerieben
+          CHAMPIGNON_GERIEBEN: schema:url
+          PFIFFERLING_GERIEBEN_ID: /steinpilzGerieben
+          TRUEFFEL_GERIEBEN: schema:name
+          ZIMT_GERIEBEN: /nelkeGerieben
+          MUSKAT_GERIEBEN: /vanilleGerieben
+          KAKAO_GERIEBEN: /kaffeeGerieben
+          TEE_GERIEBEN: /safranGerieben
+          PFEFFER_GERIEBEN: schema:creativeWorkStatus
+          SALZ_GERIEBEN: /karotteGehackt
+          TOMATE_GEHACKT: /gurkeGehackt
+          PAPRIKA_GEHACKT_ID: /zucchiniGehackt
+          AUBERGINE_GEHACKT: /brokkoliGehackt
+          BLUMENKOHL_GEHACKT: /spinatGehackt
+          APFEL_ID: ~   # technisch: Graph schema/_id, wird vom Connector zurueckgeschrieben
+        # --- Zusatzdaten Connector (nicht quellrelevant) ---
+        #   /traube                            <- Connector (CDC-Version)
+        #   schema:_xid                              <- generiert aus Tabellenname + JOHANNISBEERE_ID
+    # Zusatzdaten Connector am Knoten (Adapter/Konstruktor): /orange, /mandarine
+
+    kanten:
+      - von: schema:Organization
+        verb: schema:affiliation
+        nach: schema:Organization
+        fremdschluessel:
+          tabelle: PFLAUME_GERIEBEN
+          spalte: KIWI_GERIEBEN_ID
+          attribut: /feigeGerieben
+        verweist_auf:
+          tabelle: PFLAUME_GERIEBEN
+          spalte: PFLAUME_GERIEBEN_ID
+          attribut: schema:sku
+      - von: schema:Person
+        verb: schema:maintainer
+        nach: schema:Organization
+        fremdschluessel:
+          tabelle: GRAPEFRUIT
+          spalte: TOMATE_ID
+          attribut: /dattel
+        verweist_auf:
+          tabelle: TOMATE
+          spalte: TOMATE_ID
+          attribut: schema:sku
+      - von: schema:Organization
+        verb: schema:hasPart
+        nach: schema:Organization
+        fremdschluessel:
+          tabelle: GRAPEFRUIT
+          spalte: CASHEW_GERIEBEN_ID
+          attribut: /pistazieGerieben
+        verweist_auf:
+          tabelle: GRAPEFRUIT
+          spalte: GRAPEFRUIT_ID
+          attribut: /banane
+
+  # ---------------------------------------------------------------------------
+  schema:PropertyValue:
+    quell_tabellen:
+
+      MANGOLD_GEHACKT:
+        primaerschluessel: MANGOLD_GEHACKT_ID
+        spalten:
+          MANGOLD_GEHACKT_ID: ~
+          ERDBEERE: /himbeere
+          MANGOLD_GEHACKT: [schema:name, /lauchGehackt]
+          ZWIEBEL_ID: /pastinakeGekocht
+          MANGOLD_ID: /roteBeteGekocht
+          SELLERIE_ID: /zwiebelGehackt
+          KNOBLAUCH_GEHACKT_ID: /sellerieGehackt
+          CHINAKOHL: /erdnuss
+          FENCHEL_GEHACKT: /rettichGehackt
+          RADIESCHEN_GEHACKT: /roteBeteGehackt
+          PASTINAKE_GEHACKT: /kuerbisGehackt
+          KARTOFFEL_GEHACKT: /suesskartoffelGehackt
+          ERBSE_GEHACKT: /bohneGehackt
+          LINSE_GEHACKT: /kichererbseGehackt
+          MAIS_GEHACKT: /artischockeGehackt
+          SPARGEL_GEHACKT: /rosenkohlGehackt
+          GRUENKOHL_GEHACKT: /wirsingGehackt
+          ROTKOHL_GEHACKT: /weisskohlGehackt
+          CHINAKOHL_GEHACKT_ID: /kohlrabiGehackt
+          RUCOLA_GEHACKT_ID: /feldsalatGehackt
+          ENDIVIE_GEHACKT: /chicoreeGehackt
+          RADICCHIO_GEHACKT: /okraGehackt
+          BROMBEERE: /heidelbeere
+          NUDEL: /ingwerGehackt
+          FENCHEL_ID: /meerrettichGehackt
+          RETTICH_ID: /schwarzwurzelGehackt
+          TOPINAMBUR_GEHACKT: /schalotteGehackt
+          KRESSE_GEHACKT: /petersilieGehackt
+          APFEL_ID: ~   # technisch: Graph schema/_id, wird vom Connector zurueckgeschrieben
+          BIRNE: /torte
+          PFLAUME: /keks
+          KIRSCHE: /aprikose
+          PFIRSICH: /quitte
+        lookups:
+          - { spalte: RETTICH_ID, tabelle: RETTICH, ziel: /dillGehackt }
+          - { spalte: FENCHEL_ID, tabelle: FENCHEL, ziel: /schnittlauchGehackt }
+          - { spalte: SELLERIE_ID, tabelle: SELLERIE, ziel: /basilikumGehackt }
+          - { spalte: MANGOLD_ID, tabelle: MANGOLD, ziel: /oreganoGehackt }
+          - { spalte: ZWIEBEL_ID, tabelle: ZWIEBEL, ziel: /thymianGehackt }
+          - { spalte: ZWIEBEL_ID, tabelle: ROTE_BETE, ziel: /rosmarinGehackt, mehrfach: true, zusammengesetzt: true }
+        # --- Zusatzdaten Connector (nicht quellrelevant) ---
+        #   /traube                            <- Connector (CDC-Version)
+        #   schema:_xid                              <- generiert aus Tabellenname + MANGOLD_GEHACKT_ID
+    # Zusatzdaten Connector am Knoten (Adapter/Konstruktor): /orange, /topinamburGekocht, /salbeiGehackt, /mandarine
+
+  # ---------------------------------------------------------------------------
+  schema:Person:
+    quell_tabellen:
+
+      TOMATE:
+        primaerschluessel: TOMATE_ID
+        spalten:
+          TOMATE_ID: schema:sku
+          APFEL_GEBACKEN: schema:identifier
+          MINZE_GEHACKT: schema:familyName
+          KORIANDER_GEHACKT: schema:givenName
+          APFEL_GEHACKT: schema:honorificPrefix
+          SPARGEL_GEKOCHT: /rosenkohlGekocht
+          GRAPEFRUIT_ID: /banane
+          GRUENKOHL_GEKOCHT_ID: /wirsingGekocht
+          BIRNE_GEHACKT: /pflaumeGehackt
+          ENDIVIE: /salz
+          CHICOREE: /karotteRoh
+          KIRSCHE_GEHACKT: /aprikoseGehackt
+          ARTISCHOCKE: schema:email
+          PFIRSICH_GEHACKT: schema:creativeWorkStatus
+          QUITTE_GEHACKT_ID: /erdbeereGehackt
+          HIMBEERE_GEHACKT: /brombeereGehackt
+          SCHWARZWURZEL: /topinambur
+          HEIDELBEERE_GEHACKT: schema:contactPoint
+          JOHANNISBEERE_GEHACKT: schema:faxNumber
+          STACHELBEERE_GEHACKT: /traubeGehackt
+          ZITRONE_GEHACKT: /orangeGehackt
+          MANDARINE_GEHACKT: /grapefruitGehackt
+          BANANE_GEHACKT: /ananasGehackt
+          MANGO_GEHACKT: /papayaGehackt
+          KIWI_GEHACKT: schema:gender
+          FEIGE_GEHACKT: ~
+          DATTEL_GEHACKT: ~
+          MELONE_GEHACKT: ~
+          PFIRSICH_GERIEBEN: ~
+          GRANATAPFEL_GEHACKT: ~
+          KUCHEN: /kaffeeGebacken
+          APFEL_ID: ~   # technisch: Graph schema/_id, wird vom Connector zurueckgeschrieben
+          BIRNE: /torte
+          PFLAUME: /keks
+          KIRSCHE: /aprikose
+          PFIRSICH: /quitte
+          ERDBEERE: /himbeere
+          BROMBEERE: /heidelbeere
+        kopiert_von_knoten:
+          - { spalte: BROMBEERE, tabelle: JOHANNISBEERE, schluessel: JOHANNISBEERE_ID, wert: JOHANNISBEERE, knoten: schema:Organization, attribut: schema:alternateName, ziel: /stachelbeere }
+        # --- Zusatzdaten Connector (nicht quellrelevant) ---
+        #   /traube                            <- Connector (CDC-Version)
+        #   schema:_xid                              <- generiert aus Tabellenname + TOMATE_ID
+
+      QUITTE_GEHACKT:
+        primaerschluessel: QUITTE_GEHACKT_ID
+        spalten:
+          QUITTE_GEHACKT_ID: /erdbeereGehackt
+          HASELNUSS_GEHACKT: schema:sku
+          KORIANDER_GEHACKT: schema:givenName
+          MINZE_GEHACKT: schema:familyName
+          TOPINAMBUR_GEHACKT: schema:creativeWorkStatus
+          WALNUSS_GEHACKT: /mandelGehackt
+          CASHEW_GEHACKT: ~
+          PISTAZIE_GEHACKT: /erdnussGehackt
+          KASTANIE_GEHACKT: /sesamGehackt
+          LEINSAMEN_GEHACKT: /haferGehackt
+          GERSTE_GEHACKT: /roggenGehackt
+          DINKEL_GEHACKT: /weizenGehackt
+          REIS_GEHACKT_ID: /hirseGehackt
+          QUINOA_GEHACKT: /nudelGehackt
+          BROT_GEHACKT: /brezelGehackt
+          BROETCHEN_GEHACKT: /knoedelGehackt
+          SPAETZLE_GEHACKT: /strudelGehackt
+          KUCHEN_GEHACKT: /torteGehackt
+          APFEL_ID: ~   # technisch: Graph schema/_id, wird vom Connector zurueckgeschrieben
+          BIRNE: /torte
+          PFLAUME: /keks
+          KIRSCHE: /aprikose
+          PFIRSICH: /quitte
+          ERDBEERE: /himbeere
+          BROMBEERE: /heidelbeere
+        kopiert_von_knoten:
+          - { spalte: BROMBEERE, tabelle: JOHANNISBEERE, schluessel: JOHANNISBEERE_ID, wert: JOHANNISBEERE, knoten: schema:Organization, attribut: schema:alternateName, ziel: /stachelbeere }
+        # --- Zusatzdaten Connector (nicht quellrelevant) ---
+        #   /traube                            <- Connector (CDC-Version)
+        #   schema:_xid                              <- generiert aus Tabellenname + QUITTE_GEHACKT_ID
+        #   /keksGehackt                       <- fester Wert ""
+    # Zusatzdaten Connector am Knoten (Adapter/Konstruktor): /orange, /mandarine
+
+    kanten:
+      - von: schema:Person
+        verb: schema:memberOf
+        nach: schema:Organization
+        fremdschluessel:
+          tabelle: TOMATE
+          spalte: GRAPEFRUIT_ID
+          attribut: /banane
+        verweist_auf:
+          tabelle: GRAPEFRUIT
+          spalte: GRAPEFRUIT_ID
+          attribut: /banane
+      - von: schema:Person
+        verb: schema:sameAs
+        nach: schema:Person
+        fremdschluessel:
+          tabelle: TOMATE
+          spalte: QUITTE_GEHACKT_ID
+          attribut: /erdbeereGehackt
+        verweist_auf:
+          tabelle: QUITTE_GEHACKT
+          spalte: QUITTE_GEHACKT_ID
+          attribut: /erdbeereGehackt
+      - von: schema:Person
+        verb: schema:containedInPlace
+        nach: schema:Place
+        fremdschluessel:
+          tabelle: TOMATE
+          spalte: GRUENKOHL_GEKOCHT_ID
+          attribut: /wirsingGekocht
+        verweist_auf:
+          tabelle: GRUENKOHL_GEKOCHT
+          spalte: GRUENKOHL_GEKOCHT_ID
+          attribut: schema:globalLocationNumber
+
+  # ---------------------------------------------------------------------------
+  schema:Product:
+    quell_tabellen:
+
+      HIMBEERE_GEBACKEN:
+        primaerschluessel: HIMBEERE_GEBACKEN_ID
+        spalten:
+          HIMBEERE_GEBACKEN_ID: schema:identifier
+          WAFFEL_GEHACKT: schema:name
+          KARTOFFEL: schema:description
+          PFANNKUCHEN_GEHACKT: /honigGehackt
+          SPINAT_ID: /korianderGekocht
+          ENDIVIE: schema:validFrom
+          CHICOREE: schema:validThrough
+          CHINAKOHL: /kohlrabi
+          MARMELADE_GEHACKT: /senfGehackt
+          ESSIG_GEHACKT: /oliveGehackt
+          WEIZEN_GERIEBEN: /reisGerieben
+          SESAM_GERIEBEN_ID: /leinsamenGerieben
+          KAPER_GEHACKT: /sauerkrautGehackt
+          KAESE_GEHACKT: /quarkGehackt
+          JOGHURT_GEHACKT: /butterGehackt
+          SPAETZLE: /pfannkuchenGebacken
+          APFEL_ID: ~   # technisch: Graph schema/_id, wird vom Connector zurueckgeschrieben
+          BIRNE: /torte
+          PFLAUME: /keks
+          KIRSCHE: /aprikose
+          PFIRSICH: /quitte
+          ERDBEERE: /himbeere
+          BROMBEERE: /heidelbeere
+        kopiert_von_knoten:
+          - { spalte: SESAM_GERIEBEN_ID, tabelle: SESAM_GERIEBEN, schluessel: SESAM_GERIEBEN_ID, wert: HAFER_GERIEBEN, knoten: schema:Organization, attribut: /gersteGerieben, ziel: schema:manufacturer }
+          - { spalte: BROMBEERE, tabelle: JOHANNISBEERE, schluessel: JOHANNISBEERE_ID, wert: JOHANNISBEERE, knoten: schema:Organization, attribut: schema:alternateName, ziel: /stachelbeere }
+        lookups:
+          - { spalte: SPINAT_ID, tabelle: SPINAT, ziel: schema:category }
+        # --- Zusatzdaten Connector (nicht quellrelevant) ---
+        #   /traube                            <- Connector (CDC-Version)
+        #   schema:_xid                              <- generiert aus Tabellenname + HIMBEERE_GEBACKEN_ID
+    # Zusatzdaten Connector am Knoten (Adapter/Konstruktor): /orange, /mandarine
+
+    kanten:
+      - von: schema:Organization
+        verb: schema:producer
+        nach: schema:Product
+        fremdschluessel:
+          tabelle: HIMBEERE_GEBACKEN
+          spalte: SESAM_GERIEBEN_ID
+          attribut: /leinsamenGerieben
+        verweist_auf:
+          tabelle: SESAM_GERIEBEN
+          spalte: SESAM_GERIEBEN_ID
+          attribut: /leinsamenGerieben
+
+  # ---------------------------------------------------------------------------
+  schema:Role:
+    quell_tabellen:
+
+      SAHNE_GEHACKT:
+        primaerschluessel: SAHNE_GEHACKT_ID
+        spalten:
+          SAHNE_GEHACKT_ID: /milchGehackt
+          TOFU_GEHACKT: /tempehGehackt
+          PILZ_GEHACKT: schema:name
+          NUDEL: ~
+          APFEL_ID: ~   # technisch: Graph schema/_id, wird vom Connector zurueckgeschrieben
+          BIRNE: /torte
+          PFLAUME: /keks
+          KIRSCHE: /aprikose
+          PFIRSICH: /quitte
+          ERDBEERE: /himbeere
+          BROMBEERE: ~
+        # --- Zusatzdaten Connector (nicht quellrelevant) ---
+        #   /traube                            <- Connector (CDC-Version)
+        #   schema:_xid                              <- generiert aus Tabellenname + SAHNE_GEHACKT_ID
+
+      CHAMPIGNON_GEHACKT:
+        primaerschluessel: CHAMPIGNON_GEHACKT_ID
+        spalten:
+          CHAMPIGNON_GEHACKT_ID: /pfifferlingGehackt
+          CHAMPIGNON_GEHACKT: schema:name
+          STEINPILZ_GEHACKT: /trueffelGehackt
+          APFEL_ID: ~   # technisch: Graph schema/_id, wird vom Connector zurueckgeschrieben
+          BIRNE: /torte
+          PFLAUME: /keks
+          KIRSCHE: /aprikose
+          PFIRSICH: /quitte
+          ERDBEERE: /himbeere
+          BROMBEERE: ~
+        # --- Zusatzdaten Connector (nicht quellrelevant) ---
+        #   /traube                            <- Connector (CDC-Version)
+        #   schema:_xid                              <- generiert aus Tabellenname + CHAMPIGNON_GEHACKT_ID
+    # Zusatzdaten Connector am Knoten (Adapter/Konstruktor): /orange, /mandarine
+
+  # ---------------------------------------------------------------------------
+  schema:OrganizationRole:
+    quell_tabellen:
+
+      ZIMT_GEHACKT:
+        primaerschluessel: ZIMT_GEHACKT_ID
+        spalten:
+          ZIMT_GEHACKT_ID: /nelkeGehackt
+          KAKAO_ID: /kaffee
+          TOMATE_ID: /dattel
+          SAHNE_GEHACKT_ID: /milchGehackt
+          MUSKAT_GEHACKT: /vanilleGehackt
+          CHINAKOHL: /erdnuss
+          ENDIVIE: schema:validFrom
+          CHICOREE: schema:validThrough
+          KAKAO_GEHACKT: /kaffeeGehackt
+          KUERBIS_ID: /champignonRoh
+          APFEL_ID: ~   # technisch: Graph schema/_id, wird vom Connector zurueckgeschrieben
+          BIRNE: /torte
+          PFLAUME: /keks
+          KIRSCHE: /aprikose
+          PFIRSICH: /quitte
+          ERDBEERE: /himbeere
+          BROMBEERE: ~
+        # --- Zusatzdaten Connector (nicht quellrelevant) ---
+        #   /traube                            <- Connector (CDC-Version)
+        #   schema:_xid                              <- generiert aus Tabellenname + ZIMT_GEHACKT_ID
+
+      TEE_GEHACKT:
+        primaerschluessel: TEE_GEHACKT_ID
+        spalten:
+          TEE_GEHACKT_ID: /safranGehackt
+          ENDIVIE: schema:validFrom
+          CHICOREE: schema:validThrough
+          PFLAUME_GERIEBEN_ID: /pfefferGehackt
+          CHAMPIGNON_GEHACKT_ID: /pfifferlingGehackt
+          TOMATE_ID: /dattel
+          KUERBIS_ID: /champignonRoh
+          NUDEL: ~
+          APFEL_ID: ~   # technisch: Graph schema/_id, wird vom Connector zurueckgeschrieben
+          BIRNE: /torte
+          PFLAUME: /keks
+          KIRSCHE: /aprikose
+          PFIRSICH: /quitte
+          ERDBEERE: /himbeere
+          BROMBEERE: /heidelbeere
+        kopiert_von_knoten:
+          - { spalte: BROMBEERE, tabelle: JOHANNISBEERE, schluessel: JOHANNISBEERE_ID, wert: JOHANNISBEERE, knoten: schema:Organization, attribut: schema:alternateName, ziel: /stachelbeere }
+        # --- Zusatzdaten Connector (nicht quellrelevant) ---
+        #   /traube                            <- Connector (CDC-Version)
+        #   schema:_xid                              <- generiert aus Tabellenname + TEE_GEHACKT_ID
+    # Zusatzdaten Connector am Knoten (Adapter/Konstruktor): /orange, /mandarine
+
+    kanten:
+      - von: schema:OrganizationRole
+        verb: schema:agent
+        nach: schema:Person
+        fremdschluessel:
+          tabelle: TEE_GEHACKT
+          spalte: TOMATE_ID
+          attribut: /dattel
+        verweist_auf:
+          tabelle: TOMATE
+          spalte: TOMATE_ID
+          attribut: schema:sku
+      - von: schema:OrganizationRole
+        verb: schema:agent
+        nach: schema:Role
+        fremdschluessel:
+          tabelle: TEE_GEHACKT
+          spalte: CHAMPIGNON_GEHACKT_ID
+          attribut: /pfifferlingGehackt
+        verweist_auf:
+          tabelle: CHAMPIGNON_GEHACKT
+          spalte: CHAMPIGNON_GEHACKT_ID
+          attribut: /pfifferlingGehackt
+      - von: schema:OrganizationRole
+        verb: schema:agent
+        nach: schema:Organization
+        fremdschluessel:
+          tabelle: TEE_GEHACKT
+          spalte: PFLAUME_GERIEBEN_ID
+          attribut: /pfefferGehackt
+        verweist_auf:
+          tabelle: PFLAUME_GERIEBEN
+          spalte: PFLAUME_GERIEBEN_ID
+          attribut: schema:sku
+      - von: schema:OrganizationRole
+        verb: schema:agent
+        nach: schema:Person
+        fremdschluessel:
+          tabelle: ZIMT_GEHACKT
+          spalte: TOMATE_ID
+          attribut: /dattel
+        verweist_auf:
+          tabelle: TOMATE
+          spalte: TOMATE_ID
+          attribut: schema:sku
+      - von: schema:OrganizationRole
+        verb: schema:agent
+        nach: schema:Role
+        fremdschluessel:
+          tabelle: ZIMT_GEHACKT
+          spalte: SAHNE_GEHACKT_ID
+          attribut: /milchGehackt
+        verweist_auf:
+          tabelle: SAHNE_GEHACKT
+          spalte: SAHNE_GEHACKT_ID
+          attribut: /milchGehackt
+      - von: schema:OrganizationRole
+        verb: schema:agent
+        nach: schema:Service
+        fremdschluessel:
+          tabelle: ZIMT_GEHACKT
+          spalte: KAKAO_ID
+          attribut: /kaffee
+        verweist_auf:
+          tabelle: KAKAO
+          spalte: KAKAO_ID
+          attribut: /kaffee
+
+# =============================================================================
+# Link-Tabellen: kein eigener Knoten, nur Kanten zwischen zwei Knoten
+# =============================================================================
+link_tabellen:
+
+  GURKE:
+    primaerschluessel: GURKE_ID
+    verarbeitet_in: handlePisaLink
+    kanten:
+      - von: schema:IndividualProduct
+        verb: schema:hasPart
+        nach: schema:IndividualProduct
+        von_schluessel:
+          spalte: KICHERERBSE_GEKOCHT_ID
+          verweist_auf:
+            tabelle: KICHERERBSE_GEKOCHT
+            spalte: KICHERERBSE_GEKOCHT_ID
+            attribut: schema:identifier
+        nach_schluessel:
+          spalte: PFIRSICH_GEBACKEN_ID
+          verweist_auf:
+            tabelle: PFIRSICH_GEBACKEN
+            spalte: PFIRSICH_GEBACKEN_ID
+            attribut: /quitteGebacken
+        gueltigkeit:
+          von: ENDIVIE
+          bis: CHICOREE
+
+  SALZ_GEHACKT:
+    primaerschluessel: SALZ_GEHACKT_ID
+    verarbeitet_in: handleKinseyLink
+    kanten:
+      - von: schema:Ticket
+        verb: schema:hasPart
+        nach: schema:EmailMessage
+        von_schluessel:
+          spalte: ROSMARIN_ROH_ID
+          verweist_auf:
+            tabelle: ROSMARIN_ROH
+            spalte: ROSMARIN_ROH_ID
+            attribut: schema:identifier
+        nach_schluessel:
+          spalte: KARTOFFEL_GEBACKEN_ID
+          verweist_auf:
+            tabelle: KUERBIS_GEBACKEN
+            spalte: KARTOFFEL_GEBACKEN_ID
+            attribut: /suesskartoffelGebacken
+        bedingung: "HIMBEERE_GEBACKEN = Rundbrief"
+
+  KAROTTE_GEDUENSTET:
+    primaerschluessel: KAROTTE_GEDUENSTET_ID
+    verarbeitet_in: handleHiteLink
+    kanten:
+      - von: schema:Service
+        verb: schema:maintainer
+        nach: schema:IndividualProduct
+        von_schluessel:
+          spalte: KAKAO_ID
+          verweist_auf:
+            tabelle: KAKAO
+            spalte: KAKAO_ID
+            attribut: /kaffee
+        nach_schluessel:
+          spalte: KICHERERBSE_GEKOCHT_ID
+          verweist_auf:
+            tabelle: KICHERERBSE_GEKOCHT
+            spalte: KICHERERBSE_GEKOCHT_ID
+            attribut: schema:identifier
+        gueltigkeit:
+          von: ENDIVIE
+          bis: CHICOREE
+
+  TOMATE_GEDUENSTET:
+    primaerschluessel: TOMATE_GEDUENSTET_ID
+    verarbeitet_in: handleBeveridgeLink
+    kanten:
+      - von: schema:IndividualProduct
+        verb: schema:agent
+        nach: schema:FinancialProduct
+        von_schluessel:
+          spalte: KICHERERBSE_GEKOCHT_ID
+          verweist_auf:
+            tabelle: KICHERERBSE_GEKOCHT
+            spalte: KICHERERBSE_GEKOCHT_ID
+            attribut: schema:identifier
+        nach_schluessel:
+          spalte: ANANAS_ID
+          verweist_auf:
+            tabelle: ANANAS
+            spalte: ANANAS_ID
+            attribut: schema:identifier
+        gueltigkeit:
+          von: ENDIVIE
+          bis: CHICOREE
+
+  GURKE_GEDUENSTET:
+    primaerschluessel: GURKE_GEDUENSTET_ID
+    verarbeitet_in: handleWarrenLink
+    kanten:
+      - von: schema:IndividualProduct
+        verb: schema:mainEntity
+        nach: schema:Organization
+        von_schluessel:
+          spalte: KICHERERBSE_GEKOCHT_ID
+          verweist_auf:
+            tabelle: KICHERERBSE_GEKOCHT
+            spalte: KICHERERBSE_GEKOCHT_ID
+            attribut: schema:identifier
+        nach_schluessel:
+          spalte: GRAPEFRUIT_ID
+          verweist_auf:
+            tabelle: GRAPEFRUIT
+            spalte: GRAPEFRUIT_ID
+            attribut: /banane
+        gueltigkeit:
+          von: ENDIVIE
+          bis: CHICOREE
+
+  PAPRIKA_GEDUENSTET:
+    primaerschluessel: PAPRIKA_GEDUENSTET_ID
+    verarbeitet_in: handleMuellerLink
+    kanten:
+      - von: schema:IndividualProduct
+        verb: schema:containedInPlace
+        nach: schema:Place
+        von_schluessel:
+          spalte: KICHERERBSE_GEKOCHT_ID
+          verweist_auf:
+            tabelle: KICHERERBSE_GEKOCHT
+            spalte: KICHERERBSE_GEKOCHT_ID
+            attribut: schema:identifier
+        nach_schluessel:
+          spalte: GRUENKOHL_GEKOCHT_ID
+          verweist_auf:
+            tabelle: GRUENKOHL_GEKOCHT
+            spalte: GRUENKOHL_GEKOCHT_ID
+            attribut: schema:globalLocationNumber
+        gueltigkeit:
+          von: ENDIVIE
+          bis: CHICOREE
+
+  ZUCCHINI_GEDUENSTET:
+    primaerschluessel: ZUCCHINI_GEDUENSTET_ID
+    verarbeitet_in: handleStarrLink
+    kanten:
+      - von: schema:Person
+        verb: schema:owns
+        nach: schema:IndividualProduct
+        von_schluessel:
+          spalte: TOMATE_ID
+          verweist_auf:
+            tabelle: TOMATE
+            spalte: TOMATE_ID
+            attribut: schema:sku
+        nach_schluessel:
+          spalte: KICHERERBSE_GEKOCHT_ID
+          verweist_auf:
+            tabelle: KICHERERBSE_GEKOCHT
+            spalte: KICHERERBSE_GEKOCHT_ID
+            attribut: schema:identifier
+        gueltigkeit:
+          von: ENDIVIE
+          bis: CHICOREE
+
+  AUBERGINE_GEDUENSTET:
+    primaerschluessel: AUBERGINE_GEDUENSTET_ID
+    verarbeitet_in: handleMoynihanLink
+    kanten:
+      - von: schema:Person
+        verb: schema:isPartOf
+        nach: schema:Project
+        von_schluessel:
+          spalte: TOMATE_ID
+          verweist_auf:
+            tabelle: TOMATE
+            spalte: TOMATE_ID
+            attribut: schema:sku
+        nach_schluessel:
+          spalte: KUERBIS_ID
+          verweist_auf:
+            tabelle: KUERBIS
+            spalte: KUERBIS_ID
+            attribut: schema:identifier
+        gueltigkeit:
+          von: ENDIVIE
+          bis: CHICOREE
+
+  BROKKOLI_GEDUENSTET:
+    primaerschluessel: BROKKOLI_GEDUENSTET_ID
+    verarbeitet_in: handleHartzLink
+    kanten:
+      - von: schema:Ticket
+        verb: schema:agent
+        nach: schema:Ticket
+        von_schluessel:
+          spalte: BLUMENKOHL_GEDUENSTET
+          verweist_auf:
+            tabelle: ROSMARIN_ROH
+            spalte: ROSMARIN_ROH_ID
+            attribut: schema:identifier
+        nach_schluessel:
+          spalte: SPINAT_GEDUENSTET
+          verweist_auf:
+            tabelle: ROSMARIN_ROH
+            spalte: ROSMARIN_ROH_ID
+            attribut: schema:identifier
+        bedingung: "BLUMENKOHL_GEDUENSTET.Sorte = Gruenbuch AND SPINAT_GEDUENSTET.Sorte = Weissbuch"
+
+  MANGOLD_GEDUENSTET:
+    primaerschluessel: MANGOLD_GEDUENSTET_ID
+    verarbeitet_in: handleRuerupLink
+    kanten:
+      - von: schema:Ticket
+        verb: schema:isPartOf
+        nach: schema:Ticket
+        von_schluessel:
+          spalte: LAUCH_GEDUENSTET
+          verweist_auf:
+            tabelle: ROSMARIN_ROH
+            spalte: ROSMARIN_ROH_ID
+            attribut: schema:identifier
+        nach_schluessel:
+          spalte: ZWIEBEL_GEDUENSTET
+          verweist_auf:
+            tabelle: ROSMARIN_ROH
+            spalte: ROSMARIN_ROH_ID
+            attribut: schema:identifier
+        bedingung: "ZWIEBEL_GEDUENSTET.Sorte = Weissbuch AND LAUCH_GEDUENSTET.Sorte = Weissbuch"
+
+  KNOBLAUCH_GEDUENSTET:
+    primaerschluessel: KNOBLAUCH_GEDUENSTET_ID
+    verarbeitet_in: handleChilcotLink
+    kanten:
+      - von: schema:Ticket
+        verb: schema:previousItem
+        nach: schema:Ticket
+        von_schluessel:
+          spalte: SELLERIE_GEDUENSTET
+          verweist_auf:
+            tabelle: ROSMARIN_ROH
+            spalte: ROSMARIN_ROH_ID
+            attribut: schema:identifier
+        nach_schluessel:
+          spalte: FENCHEL_GEDUENSTET
+          verweist_auf:
+            tabelle: ROSMARIN_ROH
+            spalte: ROSMARIN_ROH_ID
+            attribut: schema:identifier
+        bedingung: "(FENCHEL_GEDUENSTET.Sorte = Weissbuch OR FENCHEL_GEDUENSTET.Sorte = Jahresbericht) AND (SELLERIE_GEDUENSTET.Sorte = Weissbuch OR SELLERIE_GEDUENSTET.Sorte = Jahresbericht)"
+
+  RETTICH_GEDUENSTET:
+    primaerschluessel: RETTICH_GEDUENSTET_ID
+    verarbeitet_in: handleLevesonLink
+    kanten:
+      - von: schema:Ticket
+        verb: schema:agent
+        nach: schema:Ticket
+        von_schluessel:
+          spalte: RADIESCHEN_GEDUENSTET
+          verweist_auf:
+            tabelle: ROSMARIN_ROH
+            spalte: ROSMARIN_ROH_ID
+            attribut: schema:identifier
+        nach_schluessel:
+          spalte: ROTE_BETE_GEDUENSTET
+          verweist_auf:
+            tabelle: ROSMARIN_ROH
+            spalte: ROSMARIN_ROH_ID
+            attribut: schema:identifier
+        bedingung: "ROTE_BETE_GEDUENSTET.Sorte = Lagebericht AND (RADIESCHEN_GEDUENSTET.Sorte = Lagebericht OR RADIESCHEN_GEDUENSTET.Sorte = Weissbuch OR RADIESCHEN_GEDUENSTET.Sorte = Gruenbuch OR RADIESCHEN_GEDUENSTET.Sorte = Jahresbericht)"
+
+  PASTINAKE_GEDUENSTET:
+    primaerschluessel: GRAPEFRUIT_ROH_ID
+    verarbeitet_in: handleMeadowsLink
+    kanten:
+      - von: schema:Action
+        verb: schema:agent
+        nach: schema:Project
+        von_schluessel:
+          spalte: GRAPEFRUIT_ROH_ID
+          verweist_auf:
+            tabelle: MANDARINE_ROH
+            spalte: GRAPEFRUIT_ROH_ID
+            attribut: schema:identifier
+        nach_schluessel:
+          spalte: KUERBIS_ID
+          verweist_auf:
+            tabelle: KUERBIS
+            spalte: KUERBIS_ID
+            attribut: schema:identifier
+
+  KUERBIS_GEDUENSTET:
+    primaerschluessel: KUERBIS_GEDUENSTET_ID
+    verarbeitet_in: handleHuttonLink
+    kanten:
+      - von: schema:Service
+        verb: schema:mainEntity
+        nach: schema:DefinedTerm
+        von_schluessel:
+          spalte: KAKAO_ID
+          verweist_auf:
+            tabelle: KAKAO
+            spalte: KAKAO_ID
+            attribut: /kaffee
+        nach_schluessel:
+          spalte: MEERRETTICH_GEKOCHT_ID
+          verweist_auf:
+            tabelle: MEERRETTICH_GEKOCHT
+            spalte: MEERRETTICH_GEKOCHT_ID
+            attribut: schema:identifier
+        gueltigkeit:
+          von: ENDIVIE
+          bis: CHICOREE
+
+  KARTOFFEL_GEDUENSTET:
+    primaerschluessel: KARTOFFEL_GEDUENSTET_ID
+    verarbeitet_in: handleFranksLink
+    kanten:
+      - von: schema:DefinedTerm
+        verb: schema:agent
+        nach: schema:Project
+        von_schluessel:
+          spalte: MEERRETTICH_GEKOCHT_ID
+          verweist_auf:
+            tabelle: MEERRETTICH_GEKOCHT
+            spalte: MEERRETTICH_GEKOCHT_ID
+            attribut: schema:identifier
+        nach_schluessel:
+          spalte: KUERBIS_ID
+          verweist_auf:
+            tabelle: KUERBIS
+            spalte: KUERBIS_ID
+            attribut: schema:identifier
+
+  SUESSKARTOFFEL_GEDUENSTET:
+    primaerschluessel: SUESSKARTOFFEL_GEDUENSTET_ID
+    verarbeitet_in: handleJenkinsLink
+    kanten:
+      - von: schema:PropertyValue
+        verb: schema:subjectOf
+        nach: schema:Service
+        von_schluessel:
+          spalte: MANGOLD_GEHACKT_ID
+          verweist_auf:
+            tabelle: MANGOLD_GEHACKT
+            spalte: MANGOLD_GEHACKT_ID
+            attribut: ~
+        nach_schluessel:
+          spalte: KAKAO_ID
+          verweist_auf:
+            tabelle: KAKAO
+            spalte: KAKAO_ID
+            attribut: /kaffee
+        gueltigkeit:
+          von: ENDIVIE
+          bis: CHICOREE

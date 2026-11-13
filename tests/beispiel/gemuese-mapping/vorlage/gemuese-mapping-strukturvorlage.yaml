@@ -1,0 +1,86 @@
+# Strukturvorlage: Connector-Mapping Quelle -> schema.org (beschreibende Notation, nicht einlesbar)
+
+connector: string                                                  # Name des Connectors
+
+lookup_tabellen: object, optional                                  # jede Lookup-Tabelle einmal; Pflicht, sobald lookups darauf verweist
+  <Lookup-Tabelle: string>:
+    schluessel: string                                             # Schlüsselspalte
+    wert: string | null                                            # Wertspalte; ~ = mehrere Spalten, siehe Mapper
+    leer_bei: integer, optional                                    # Schlüsselwert, der als "kein Wert" gilt, z. B. -1
+
+knoten: object
+  <Schema-Typ: string>:                                            # Knotentyp im Graph, z. B. schema:Person
+    quell_tabellen: object                                         # ein Knoten kann aus mehreren Quelltabellen entstehen
+      <Quelltabelle: string>:
+        primaerschluessel: string                                  # Spalte aus spalten
+        spalten: object                                            # Namen wie in der Datenbank, Reihenfolge wie im Model
+          <Quellspalte: string>: string | list[string] | null      # schema:... Schema-Eigenschaft, /... freies Attribut, Liste = mehrere Attribute, ~ = nicht übertragen
+          # Kommentar "Adapter setzt fest: ..." an der Spalte: Adapter überschreibt den Wert fest
+
+        ergaenzt_aus: list[object], optional                       # zusätzlich gelesene Zeile einer anderen Tabelle, die nicht Quelle des Knotens ist
+          - tabelle: string
+            primaerschluessel: string
+            connect_filter: string                                 # welche Zeile verwendet wird; Bedingung im SQL-Stil
+            spalten: object
+              <Quellspalte: string>: string | list[string] | null  # wie spalten der Quelltabelle
+
+        kopiert_von_knoten: list[object], optional                 # Kopie eines Attributs eines anderen Knotens; die Beziehung steht unter kanten
+          - spalte: string                                         # Schlüsselspalte in dieser Tabelle
+            tabelle: string                                        # Quelltabelle des anderen Knotens
+            schluessel: string                                     # Schlüsselspalte der anderen Tabelle
+            wert: string                                           # Wertspalte der anderen Tabelle
+            knoten: string                                         # der andere Knoten
+            attribut: string                                       # Attribut des anderen Knotens, das aus wert befüllt wird
+            ziel: string                                           # Attribut an diesem Knoten, in das der Wert kopiert wird
+
+        lookups: list[object], optional                            # Spalte enthält nur den Schlüssel, der Wert kommt aus einer Lookup-Tabelle
+          - spalte: string                                         # Schlüsselspalte
+            tabelle: string                                        # Eintrag aus lookup_tabellen
+            ziel: string                                           # Attribut am Knoten
+            ueber: string, optional                                # Zwischenschritt(e) vor der Suche in der Lookup-Tabelle
+            mehrfach: boolean, optional                            # true = liefert eine Liste, mehrere Zeilen je Schlüssel
+            zusammengesetzt: boolean, optional                     # true = Wert wird im Code mit anderen Werten kombiniert
+        # Kommentarblock "Zusatzdaten Connector": Zeilen "Attribut <- Herkunft", nicht 1:1 aus der Quelltabelle
+    # Kommentarzeile "Zusatzdaten Connector am Knoten": vom Adapter oder Konstruktor gesetzte Attribute
+
+    kanten: list[object], optional                                 # von oder nach ist dieser Knoten
+      - von: string                                                # Startknoten
+        verb: string                                               # Schema-Beziehung, z. B. schema:memberOf
+        nach: string                                               # Zielknoten
+        bedingung: string, optional                                # Kante wird nur gebildet, wenn die Bedingung gilt
+        ueber: string, optional                                    # ID wird erst über diesen Lookup ermittelt
+        fremdschluessel: object                                    # Spalte und Attribut am Knoten mit der ID des anderen Knotens
+          tabelle: string                                          # Quelltabelle dieses Knotens
+          spalte: string
+          attribut: string
+        verweist_auf: object                                       # Schlüssel des anderen Knotens, auf den die Spalte zeigt
+          tabelle: string
+          spalte: string
+          attribut: string
+
+link_tabellen: object, optional                                    # Quelltabellen ohne eigenen Knoten, sie ziehen nur Kanten zwischen zwei Knoten
+  <Link-Tabelle: string>:
+    primaerschluessel: string
+    verarbeitet_in: string                                         # Funktion im Connector, die die Kanten anlegt
+    aktiv: boolean, optional                                       # false = Funktion wird nirgends aufgerufen, Tabelle zieht derzeit keine Kante
+
+    kanten: list[object]
+      - von: string                                                # Startknoten
+        verb: string                                               # Schema-Beziehung
+        nach: string                                               # Zielknoten
+        bedingung: string, optional                                # Kante wird nur gebildet, wenn die Bedingung gilt
+        von_schluessel: object                                     # Spalte der Link-Tabelle mit der ID des Startknotens
+          spalte: string
+          verweist_auf: object                                     # Tabelle, Schlüssel und Attribut des Knotens, auf den die Spalte zeigt
+            tabelle: string
+            spalte: string
+            attribut: string | null                                # ~ = Spalte wird am Knoten nicht übertragen
+        nach_schluessel: object                                    # Spalte der Link-Tabelle mit der ID des Zielknotens
+          spalte: string
+          verweist_auf: object
+            tabelle: string
+            spalte: string
+            attribut: string | null                                # ~ = Spalte wird am Knoten nicht übertragen
+        gueltigkeit: object, optional                              # Kante besteht nur im Gültigkeitszeitraum dieser Spalten
+          von: string                                              # Spalte mit dem Beginn
+          bis: string                                              # Spalte mit dem Ende

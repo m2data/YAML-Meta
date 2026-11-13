@@ -9,8 +9,9 @@ Der Skill `/strukturvorlage` erstellt zu YAML-Dateien eine **Strukturvorlage**. 
 | `skill/SKILL.md` | Anleitung für Claude: Notation, Regeln zum Erstellen, Abläufe *Erstellen*, *Prüfen und erweitern*, *ER-Diagramm* |
 | `skill/er-diagramm-regeln.md` | Regeln für die Abbildung Vorlage → ER-Diagramm, mit Testmatrix |
 | `skill/scripts/strukturvorlage.ps1` | Hilfsskript (PowerShell 5.1, ohne Python): Inventar, Entwurf, Prüfung, Ausrichtung der Kommentare, ER-Diagramm |
-| `tests/run-tests.ps1` | Testlauf für die ER-Regeln: Vollständigkeit und Negativfälle |
+| `tests/run-tests.ps1` | Testlauf: ER-Regeln (Vollständigkeit, Negativfälle) und Prüfmodus am Beispiel |
 | `tests/er/` | Testvorlagen und erwartetes Diagramm |
+| `tests/beispiel/gemuese-mapping/` | vollständiger Vorhabenordner als Beispiel. Er ist aus einem echten Connector-Mapping anonymisiert: Lebensmittel als Tabellen- und Spaltennamen, bekannte Berichte als Funktionsnamen, schema.org statt der ursprünglichen Ontologie. Die Struktur entspricht 1:1 dem Original. |
 | `hooks/post-commit` | installiert den Skill nach jedem Commit |
 
 ## Verwendung in Claude Code

@@ -65,7 +65,12 @@ Ergebnis: <passt zur Vorlage | n Dateifehler offen>
 
 ## ER-Diagramm
 <n> Entitäten, <m> Beziehungen, Abdeckung <x> von <y>; nicht abbildbar: <Liste oder keine>
+<angewandte ergänzende Regeln>
+
+<Inhalt von ergebnisse/<vorhaben>-er.md, also der komplette ```mermaid-Block>
 ```
+
+Das Diagramm steht doppelt, damit es auch einzeln weitergegeben werden kann: im Bericht und in `ergebnisse\<vorhaben>-er.md`. Den Block im Bericht immer aus der frisch erzeugten Datei übernehmen, nicht von Hand schreiben.
 
 Dateien nennen die Pfade relativ zum Vorhabenordner.
 
