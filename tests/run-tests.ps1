@@ -59,6 +59,36 @@ try {
     '4 Befund(e)')
   $fehlt = @($erwartet | Where-Object { -not $out.Contains($_) })
   Pruefe 'BSP-3 eingebaute Fehler gefunden (A, B, 2x C)' ($fehlt.Count -eq 0) "nicht gefunden: $($fehlt -join ', ')"
+
+  # MMD: Mermaid rendert die erzeugten Diagramme (mermaid-cli, einmalig "npm install" im Repository)
+  $mmdc = Join-Path $here '..\node_modules\.bin\mmdc.cmd'
+  if (-not (Test-Path $mmdc)) {
+    "SKIP  MMD-* mermaid-cli fehlt - einmalig 'npm install' im Repository ausfuehren"
+  }
+  else {
+    $utf8 = New-Object System.Text.UTF8Encoding($false)
+    function Rendert([string]$datei) {
+      $src = $datei
+      if ($datei -match '\.md$') {
+        $block = [regex]::Match([IO.File]::ReadAllText($datei, $utf8), '(?s)```mermaid\r?\n(.*?)```').Groups[1].Value
+        $src = Join-Path $tmp ([IO.Path]::GetFileNameWithoutExtension($datei) + '.mmd')
+        [IO.File]::WriteAllText($src, $block, $utf8)
+      }
+      $svg = Join-Path $tmp ([IO.Path]::GetFileNameWithoutExtension($src) + '.svg')
+      $meldung = & cmd /c "`"$mmdc`" -q -i `"$src`" -o `"$svg`" 2>&1"
+      return [pscustomobject]@{ Ok = ($LASTEXITCODE -eq 0 -and (Test-Path $svg)); Meldung = (($meldung | Select-Object -First 3) -join ' ') }
+    }
+    $r = Rendert (Join-Path $here 'er\alle-konstrukte.erwartet.mmd')
+    Pruefe 'MMD-1a Mermaid rendert alle-konstrukte.erwartet.mmd' $r.Ok $r.Meldung
+    $r = Rendert (Join-Path $bsp 'ergebnisse\gemuese-mapping-er.md')
+    Pruefe 'MMD-1b Mermaid rendert gemuese-mapping-er.md' $r.Ok $r.Meldung
+    $r = Rendert (Join-Path $tmp 'n.mmd')
+    Pruefe 'MMD-1c Mermaid rendert Diagramm ohne abbildbare Elemente' $r.Ok $r.Meldung
+    $kaputt = Join-Path $tmp 'kaputt.mmd'
+    [IO.File]::WriteAllText($kaputt, "erDiagram`n    direction LR`n    A {`n        string x y z q`n    }`n    A ||--xx B : `"kaputt`"`n", $utf8)
+    $r = Rendert $kaputt
+    Pruefe 'MMD-2 Gegenprobe: fehlerhaftes Diagramm wird abgelehnt' (-not $r.Ok) 'mermaid-cli hat ein fehlerhaftes Diagramm akzeptiert'
+  }
 }
 finally {
   Remove-Item -Recurse -Force $tmp

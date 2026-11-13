@@ -56,6 +56,12 @@ Tests:
 powershell -NoProfile -ExecutionPolicy Bypass -File tests\run-tests.ps1
 ```
 
+Die Tests MMD-* rendern die erzeugten Diagramme mit [mermaid-cli](https://github.com/mermaid-js/mermaid-cli). So ist sichergestellt, dass Mermaid sie fehlerfrei darstellt. Dafür einmalig im Repository installieren (Node.js nötig, lädt einen eigenen Chromium):
+```
+npm install
+```
+Fehlt mermaid-cli, werden diese Tests mit Hinweis übersprungen.
+
 Grenzen: keine Anker/Aliase, keine mehrzeiligen Plain-Scalars, keine komplexen Schlüssel. Fachliche Querbezüge prüft das Skript nicht.
 
 ## Installation
